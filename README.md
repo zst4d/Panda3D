@@ -12,17 +12,18 @@ Panda3D is **not** a replacement for Minecraft's gameplay engine. Minecraft cont
 |---|---|
 | Minecraft target | 1.21.1 |
 | Mod platform | Fabric |
-| Windowing | GLFW |
-| Graphics API | OpenGL |
-| Rendering model | Hybrid Forward+ |
-| Forward+ variant | Tiled vs. clustered: not decided yet |
-| OpenGL baseline | 4.2 or 4.3: decision still open |
-| Advanced OpenGL | Detect core functionality and supported extensions; never assume availability |
-| GUI | Dedicated 2D pipeline sharing the renderer's GPU resource infrastructure |
+| Fabric API | `0.116.18+1.21.1` (pinned stable baseline) |
+| Windowing | GLFW; preserve Minecraft's existing Window lifecycle |
+| Graphics API | OpenGL 4.2 Core minimum; prefer 4.5, then 4.3 |
+| Supported OS | Windows and Linux |
+| Rendering model | Hybrid Clustered Forward+ |
+| Frame scheduler | Ordered Pass Executor (OPE), fixed core order |
+| GUI | Dedicated 2D pipeline sharing GPU resources |
+| Fabric model compatibility | Fabric Renderer API v1 is mandatory; Panda3D is the active provider |
+| Compatibility | Fabric event semantics, thin legacy adapters, controlled direct-GL hooks |
 | Performance goal | AZDO-inspired low CPU/driver overhead, measured rather than assumed |
 
-The 4.2/4.3 baseline decision matters: OpenGL 4.3 adds compute shaders, shader-storage buffers, and multi-draw indirect to the core API. OpenGL 4.2 can remain a compatibility target, but needs alternate paths for those features. Persistent buffer storage is core in 4.4; Direct State Access is core in 4.5; bindless textures remain an optional extension rather than a universal core feature.
-
+The selected Fabric API baseline is the latest stable release published for Minecraft 1.21.1 as of **December 4, 2026**. It is pinned deliberately; Panda3D will not automatically track new Fabric API releases. Dependency upgrades require an explicit review and compatibility test pass.
 ## Project status
 
 **Phase 0 — Brainstorming and research.** No renderer implementation has been started in this repository yet. Phase 0 is where the scope, compatibility boundaries, capability tiers, and first implementation milestones are documented before code begins.
