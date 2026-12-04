@@ -256,3 +256,46 @@ References:
 6. Treat RenderSystem, GlStateManager, Window, Framebuffer, VertexBuffer, BufferRenderer, RenderLayer, WorldRenderer, DrawContext, and InGameHud as the initial 1.21.1 audit list—not as a final Mixin list.
 7. Preserve Fabric event and mod-facing semantics wherever the new renderer bypasses vanilla rendering paths.
 8. Define OPE's documented third-party extension points alongside the Fabric renderer/event compatibility contract; keep the core pass order fixed.
+
+
+## 7. Fabric compatibility findings
+
+### 7.1 Fabric Renderer API v1 is a required renderer contract
+
+The Fabric API 0.115.6+1.21.1 Javadocs expose the Renderer API v1 packages for materials, meshes, models, and render integration. Renderer is the plugin interface for enhanced model lighting, buffering, and rendering. Its 1.21.1 surface includes material lookup/registration, material finders, and mesh builders. Panda3D must implement the complete core contract for the pinned API version rather than only making RendererAccess non-null.
+
+RendererAccess documentation states that only one Renderer plugin can be active in a game instance; a second registration throws UnsupportedOperationException. The Fabric rendering guide documents the renderer-provider marker in fabric.mod.json:
+custom.fabric-renderer-api-v1:contains_renderer = true
+This marker disables Fabric's default Indigo renderer when a non-default renderer is supplied. Panda3D must declare the marker, register its own provider during the correct initialization phase, and detect/report conflicts with another non-default renderer. Do not race Indigo registration or suppress duplicate-registration errors.
+
+The API is intentionally an abstraction over renderer-specific vertex formats and storage. Panda3D should consume API model/material/mesh data into its own geometry and material representation without exposing its private GPU layout.
+
+References:
+- [Fabric API 0.115.6+1.21.1 Renderer package](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/renderer/v1/package-summary.html)
+- [RendererAccess Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/renderer/v1/RendererAccess.html)
+- [Renderer Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/renderer/v1/Renderer.html)
+- [Fabric Wiki: Rendering in Fabric — renderer ownership and contains_renderer marker](https://wiki.fabricmc.net/drafts:rendering)
+
+### 7.2 WorldRenderEvents must be re-dispatched at semantic phases
+
+The Fabric 1.21.1 WorldRenderEvents documentation explicitly anticipates large-scale renderer replacements and says they can preserve compatibility by calling event invokers that their new render flow would otherwise break. Its documented order is START, AFTER_SETUP, BEFORE_ENTITIES, AFTER_ENTITIES, BEFORE_BLOCK_OUTLINE, BLOCK_OUTLINE (unless cancelled), BEFORE_DEBUG_RENDER, AFTER_TRANSLUCENT, LAST, END.
+
+WorldRenderContext has phase-dependent nullable properties: frustum is null during START; matrixStack is only available at AFTER_ENTITIES or later; consumers are unavailable before BEFORE_ENTITIES and after BEFORE_DEBUG_RENDER. The context also documents camera-relative coordinates for emitted VertexConsumer geometry. Panda3D's event bridge must preserve these constraints and cancellation semantics, not merely reproduce the event names.
+
+References:
+- [WorldRenderEvents Javadoc — Fabric API 0.115.6+1.21.1](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/WorldRenderEvents.html)
+- [WorldRenderContext Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/WorldRenderContext.html)
+
+### 7.3 HUD and screen callbacks
+
+HudRenderCallback in Fabric API 0.115.6+1.21.1 receives DrawContext and RenderTickCounter and is called after the in-world HUD has rendered. ScreenEvents provides screen lifecycle hooks, including before/after initialization and rendering. Preserve their expected callback timing and pass supported DrawContext operations into Panda3D's 2D renderer.
+
+References:
+- [HudRenderCallback Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/HudRenderCallback.html)
+- [ScreenEvents Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/client/screen/v1/ScreenEvents.html)
+
+### 7.4 Compatibility tiers and testing
+
+The adopted policy is first-class support for Fabric Renderer API v1 and documented Fabric event semantics; targeted adapters for common legacy BufferBuilder/VertexConsumer/RenderSystem/GlStateManager paths; and direct OpenGL only at documented OPE extension points with explicit target/state contracts and post-callback state-cache invalidation. Private renderer Mixins, competing renderer implementations, and arbitrary out-of-band GL remain unsupported or best-effort.
+
+A compatibility test pack is still to be assembled. Candidate coverage: custom Fabric model/mesh/material output, a connected-texture/model-loader workload, dynamic lights, custom entity models, HUD/Screen callbacks, and a minimal direct-GL extension test mod. Do not label a candidate mod compatible until the exact version is run and verified.
