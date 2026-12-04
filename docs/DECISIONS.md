@@ -138,3 +138,16 @@ Batching groups compatible uploads to reduce API/driver submission overhead. Per
 Preserve render-layer/material and vertex-format boundaries and keep independently rebuildable section allocations. Provide a correct OpenGL 4.2 upload fallback; persistent-mapped staging/ring-buffer paths are optional capability-gated optimizations with explicit range ownership and synchronization. Upload submission is not GPU completion. D-029 fences continue to protect destination arena ranges and retired resources until their final GPU reads complete. Normal rendering must not use glFinish or blocking waits to force completion.
 
 Reason: a separate bounded upload stage smooths meshing bursts, reduces per-mesh submission overhead, and protects frame time and memory while preserving strict GL-thread ownership and GPU lifetime safety. Batch sizes, budgets, and staging strategies remain benchmark-driven rather than assumed constants.
+
+
+## D-033 — Suballocated GPU vertex arenas (accepted)
+
+Store chunk geometry in large Panda3D-owned GPU backing buffers and suballocate independently managed ranges to sections/mesh partitions. A section owns allocation handles and metadata, not a dedicated GL buffer. Record arena identity, offset, size/capacity, alignment, and relevant world-generation/section-revision ownership. Keep allocation and lifetime metadata explicit.
+
+For rebuilds, reserve and upload replacement ranges through D-032 without overwriting the currently published geometry. Publish the replacement allocation set atomically on the render thread only after all required uploads and metadata are valid. If a partial upload fails, retain the previous drawable allocation and safely discard/retire the candidate ranges. Retire replaced ranges through D-029; do not return them to the free allocator until fences covering their final GPU use signal.
+
+The allocator must handle variable sizes, alignment, fragmentation, free-range coalescing, and bounded memory. Start with the simplest benchmarkable free-range allocator; do not select a buddy/slab/hybrid scheme without measured justification. Avoid moving live allocations for compaction unless a separately designed fence-safe relocation path is justified. Arena growth must preserve existing live allocations, for example by adding a new backing arena/capacity generation and routing new allocations there. Define explicit memory-budget exhaustion behavior; never overwrite live/in-flight ranges to make room.
+
+All GL allocation/upload/destruction stays on the context-owning render thread. Provide a correct GL 4.2 path; persistent mapping is optional and capability-gated. Arena storage is independent of MDI availability: use MDI on capable contexts and a correct non-MDI 4.2 submission fallback.
+
+Reason: suballocation reduces per-section GL object overhead and supports efficient batched upload/submission while preserving independent section rebuilds and safe GPU lifetimes. Allocator complexity and growth policy remain benchmark-driven.
