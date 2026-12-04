@@ -423,3 +423,8 @@ The selected design is a fence-guarded deferred GPU resource retirement queue. V
 ## D-030 — Meshing worker generation and cancellation model
 
 Implement world-generation IDs plus per-section rebuild revisions. Audit Minecraft 1.21.1 world/chunk/model data access for thread safety before deciding which inputs must be snapshotted or marshalled to workers. Identify safe cooperative cancellation boundaries in the custom SectionRenderDispatcher/meshing pipeline. Validate results both when workers publish and immediately before render-thread upload. Test world replacement during meshing, stale completion after newer rebuild, queue cancellation, and orderly shutdown. Cancellation must remain best-effort; stale-result validation is mandatory.
+
+
+## D-031 — Worker-pool sizing and priority scheduler
+
+Research safe worker-count defaults for Minecraft 1.21.1 across low-core and high-core systems, accounting for the render thread and vanilla/game background work. Compare priority queue and bucketed-priority implementations without per-frame full-queue sorting. Define camera/visibility urgency signals available to the scheduler, priority refresh cadence, aging/fairness, queue capacity, and saturation policy. Benchmark chunk update latency, queue wait, CPU contention, p95/p99 frame time, and memory use under rapid camera movement and rebuild bursts.
