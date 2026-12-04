@@ -91,3 +91,8 @@ Chunk meshing jobs carry a world-generation ID, use cooperative cancellation, an
 ## Bounded priority meshing scheduler
 
 Chunk meshing runs on a bounded pool of long-lived workers with priority scheduling, queue backpressure, stale-job invalidation, and starvation protection. No thread is created per section. See D-031.
+
+
+## Batched asynchronous chunk uploads
+
+Completed CPU meshes enter a bounded, priority-aware upload queue. The render thread validates each result again and drains uploads in batches under a configurable per-frame byte/time budget, grouping compatible work to reduce submission overhead without monopolizing a frame. Workers never call OpenGL. Queue memory is bounded with backpressure, stale-result rejection, and per-section coalescing. Upload completion is distinct from GPU completion: arena ranges remain protected by D-029 fences until their final GPU use has completed. OpenGL 4.2 has a correct fallback; persistent mapping and newer upload paths are capability-gated. See D-032.
