@@ -203,3 +203,26 @@ Implementation milestones:
 6. Verify source removal, dimension changes, world unload, radius/intensity updates, and adapter absence/failure behavior.
 
 Dynamic shadows remain a separate optional roadmap item. Dynamic lights must not trigger chunk remeshing or vanilla light propagation.
+
+
+## O-011 — Compatibility test pack
+
+Use the following six test categories as Panda3D's initial mod-compatibility validation matrix. Record exact Minecraft, loader, Fabric API, mod, and configuration versions for every run. A passing result applies to the tested versions/configuration only; it is not a blanket compatibility guarantee.
+
+| Category | Primary test mods / profiles | What it validates |
+| --- | --- | --- |
+| Fabric Renderer API v1 and custom models | Continuity + Camouflage or FramedBlocks; Better Grassify is an alternative model/geometry case | QuadEmitter output, RenderMaterial flags (emissive overlays, cutouts, AO toggles), dynamic UVs and sprite lookups in Panda3D's chunk mesher. |
+| World rendering events | MiniHUD (light-level and chunk-border overlays); WorldEdit CUI as an additional profile | WorldRenderEvents ordering and timing, especially AFTER_TRANSLUCENT and LAST, OPE extension anchors, depth-buffer interaction, and line/quad overlays. Test against the active depth convention; reverse-Z is not assumed to be implemented. |
+| Entity and block-entity rendering | Entity Model Features (EMF) + Entity Texture Features (ETF), plus Storage Drawers or Tom's Simple Storage | Custom entity model/bone and UV overrides, VertexConsumer compatibility path, and dense block-entity rendering including text and item labels. |
+| GUI and custom fonts | Roughly Enough Items (REI) + ModernUI where supported; alternatively a custom TTF resource pack / Smooth Font test | Dedicated 2D pipeline under dense item-icon and tooltip workloads, scissor clipping, and non-bitmap glyph atlas uploads. Treat ModernUI/Smooth Font as separately versioned compatibility probes, not mandatory dependencies. |
+| Dynamic-light adapters | LambDynamicLights profile; RyoamicLights in a separate profile | Native light collection and adapter source harvesting for item/entity luminance; source removal and updates; no chunk-rebuild dirtying. Adapters feed Panda3D's common CPU-side light representation. SSBO upload is an internal GL 4.3+ implementation detail; GL 4.2 fallback must also work. |
+| Legacy OpenGL integrations | Xaero's Minimap or VoxelMap + Litematica | Best-effort Layer C behavior: external FBO/texture binds, BufferBuilder quad/line batches, render-thread constraints, and prevention/recovery of GL state leaks across OPE passes. |
+
+### Test execution policy
+
+- Keep dynamic-light adapters in separate profiles so failures can be attributed to one integration.
+- Run baseline vanilla/Panda3D tests before adding each compatibility mod; add mods incrementally.
+- Capture logs, screenshots where visual parity matters, CPU/GPU timings, and p95/p99 frame times for performance-sensitive cases.
+- Test the OpenGL 4.2 fallback separately from the 4.3+ feature path. Do not infer 4.2 support from a 4.3+ run.
+- Mark each case as pass, fail, partial, or unsupported, with exact versions and known limitations.
+- Legacy direct-GL integrations remain best-effort. Validate that state is re-established after external rendering; do not require expensive full GL-state snapshots around every callback.
