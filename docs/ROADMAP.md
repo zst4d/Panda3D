@@ -174,3 +174,17 @@ This is a staged plan, not a promise that every item will be implemented exactly
 - Stress resource reloads, long sessions, world changes, alt-tab, resolution changes, and shutdown.
 - Fix resource leaks, GL errors, synchronization stalls, and frame pacing regressions.
 - Publish supported hardware/software matrix, known incompatibilities, profiling methodology, and user-facing configuration.
+
+
+## O-009 resolution — Chunk geometry ownership
+
+**Resolved by D-025:** Panda3D owns the section meshing pipeline through a custom SectionRenderDispatcher/meshing-worker replacement. Mesh workers produce compact Panda3D mesh data that is uploaded into compact GPU vertex arenas and submitted through MDI where supported, with a correct OpenGL 4.2 fallback.
+
+Implementation milestones:
+1. Audit the exact 1.21.1 SectionRenderDispatcher, rebuild tasks, task cancellation/priorities, upload handoff, section lifecycle, reload, and shutdown.
+2. Define the compact CPU mesh format while preserving all required vanilla/Fabric model attributes and render-layer semantics.
+3. Implement worker-side mesh generation with stale-result rejection and no GL calls from workers.
+4. Implement render-thread arena upload, fence-safe allocation/reclamation, and fallback submission.
+5. Integrate custom section scheduling and validate parity against vanilla across chunk rebuilds, unloads, resource reloads, translucent geometry, and modded models.
+
+**Exit criteria:** no missing/stale geometry under stress; correct resource lifetime and synchronization; Fabric Renderer API v1 model compatibility; correct 4.2 fallback and MDI fast path; measurable CPU submission/build/upload results; vanilla fallback remains available during development.
