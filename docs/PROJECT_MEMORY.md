@@ -127,3 +127,8 @@ The first coding milestone should not start until the remaining Phase 0 decision
 ## Confirmed chunk geometry decision (D-025)
 
 Panda3D takes over chunk meshing as well as upload/draw. Build a custom Minecraft 1.21.1 SectionRenderDispatcher/meshing-worker path that emits compact Panda3D mesh data directly into compact GPU vertex arenas. Use MDI where available, with a correct 4.2 fallback. Minecraft retains world/chunk and model semantics; Panda3D owns meshing scheduling/output, upload, arena lifetime, and submission. Worker threads are CPU-only; GL operations stay on the render thread. Reject stale task results and fence-protect arena reuse. Audit the complete dispatcher/task/upload/lifecycle path before choosing Mixins.
+
+
+## Confirmed lighting decision (D-026)
+
+Preserve vanilla sky/block lightmap semantics. Panda3D owns a lightweight Dynamic Light API as the primary dynamic illumination interface, feeding Clustered Forward+. Provide dedicated compatibility adapters for LambDynamicLights and RyoamicLights. Do not support every legacy dynamic-light mod by default; extra adapters need explicit evaluation. Adapters translate source data into Panda3D-owned light data and must not control internal GPU buffers/layouts. Dynamic lights do not trigger chunk remeshing or vanilla light propagation. Dynamic shadows are separate and optional.
