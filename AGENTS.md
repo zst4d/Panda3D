@@ -1,0 +1,59 @@
+# Contributor and Coding-Agent Instructions
+
+Before making changes, read:
+
+1. README.md
+2. docs/PROJECT_MEMORY.md
+3. docs/DESIGN.md
+4. docs/DECISIONS.md
+5. docs/ROADMAP.md
+6. docs/RESEARCH.md when working on Minecraft integration or OpenGL behavior
+
+## Non-negotiable project boundaries
+
+- Panda3D is a custom renderer built from scratch. Do not add the upstream Panda3D engine as a dependency.
+- Target Minecraft Java 1.21.1 on Fabric unless the project owner changes the target.
+- Replace rendering and presentation, not gameplay or simulation.
+- Full replacement is the long-term end state; implement small pieces one at a time.
+- GLFW is the chosen windowing backend.
+- The selected rendering direction is hybrid Forward+; tiled versus clustered remains open.
+- GUI drawing uses a dedicated 2D pipeline sharing GPU resource infrastructure.
+- AZDO is a design goal, not evidence that a particular extension is faster on all drivers.
+
+## Version discipline
+
+- Use Yarn 1.21.1 mappings and Minecraft 1.21.1 runtime classes.
+- Verify Mixin targets and descriptors against the exact target jar/mappings.
+- Do not use later-version abstractions such as the modern GpuDevice/CommandEncoder/RenderPass stack as if they existed in 1.21.1.
+- Do not infer extension support from the requested context version, GPU brand, or marketing name.
+
+## OpenGL rules
+
+- Discover the actual version, extension set, entry points, and relevant limits at runtime.
+- Keep optional extension paths behind explicit capabilities.
+- Preserve a correct fallback for every optional feature.
+- Treat persistent mapped buffers as a synchronization problem that needs fences and explicit region ownership.
+- Bindless textures are optional and must not be part of the mandatory baseline.
+- Avoid GL calls from worker threads unless a separately designed context-sharing model explicitly permits them.
+- Do not use glFinish or blocking readbacks as normal frame synchronization.
+
+## Implementation quality
+
+- Keep changes small and independently testable.
+- Prefer a small number of clear modules over broad frameworks or abstraction layers without a concrete benefit.
+- Preserve Minecraft's render-data semantics, including vertex formats, render-layer state, translucency, lightmap values, GUI clipping, and resource reload behavior.
+- Keep the vanilla path available while early integration is unstable.
+- Add diagnostics for capability detection and GL errors.
+- Measure CPU submission, GPU time, p50/p95/p99/max frame times, allocations, upload volume, and synchronization stalls. Do not report FPS alone.
+- Test at least the minimum supported GL path and a newer capability path when both exist.
+
+## Documentation maintenance
+
+When a decision changes:
+- Update docs/DECISIONS.md and record the reason/evidence.
+- Update docs/DESIGN.md if architecture changes.
+- Update docs/PROJECT_MEMORY.md so future sessions do not resurrect obsolete assumptions.
+- Update docs/ROADMAP.md when phase status or exit criteria change.
+- Add source links and version labels to new research claims in docs/RESEARCH.md.
+
+Never mark a planned subsystem as implemented unless code and tests demonstrate it.
