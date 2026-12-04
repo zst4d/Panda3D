@@ -23,7 +23,9 @@ This is a staged plan, not a promise that every item will be implemented exactly
 - [x] Select LevelRenderer and Yarn 1.21.1 DrawContext as high-level interception surfaces, with BufferBuilder/RenderSystem compatibility shims.
 - [x] Select an Ordered Pass Executor (OPE) instead of a render graph.
 - [x] Define fixed core pass ordering and predefined third-party extension points; prohibit arbitrary core-pass reordering.
-- [ ] Finish the detailed Fabric renderer/event and OPE extension compatibility contract.
+- [x] Make Fabric Renderer API v1 mandatory and designate Panda3D as the active renderer provider.
+- [x] Define Fabric event, legacy API, and controlled direct-GL compatibility tiers.
+- [ ] Audit the exact pinned Renderer API v1 surface, Indigo exclusion/initialization, event contexts, and representative mod compatibility.
 - [ ] Sign off on the first implementation milestone.
 
 **Exit criteria:** scope, baseline, initial integration strategy, and test hardware are clear enough to implement the bootstrap without guessing.
@@ -38,6 +40,7 @@ This is a staged plan, not a promise that every item will be implemented exactly
 - Add safe failure handling when required capabilities are absent.
 - Add CI for compile, remap, and basic tests.
 - Add a clear opt-in/fallback switch for early development.
+- Declare the fabric-renderer-api-v1:contains_renderer custom metadata marker and register Panda3D's Renderer provider at the correct initialization phase; verify Indigo is disabled and report competing renderer conflicts clearly.
 
 **Exit criteria:** the mod loads on a clean Fabric 1.21.1 client and produces a useful capability report without changing vanilla output.
 
@@ -103,6 +106,7 @@ This is a staged plan, not a promise that every item will be implemented exactly
 **Goal:** Replace the GPU-side world geometry path in controlled slices.
 
 - Map BufferBuilder/BuiltBuffer/VertexBuffer/BufferRenderer and chunk upload lifetimes.
+- Implement the Fabric Renderer API v1 core provider, mapping its material, mesh, quad, and model semantics into Panda3D's internal representation.
 - Translate Minecraft vertex formats, draw modes, render layers, and material state into Panda3D batches.
 - Render a simple opaque chunk mesh.
 - Add cutout geometry and texture/lightmap support.
@@ -129,8 +133,10 @@ This is a staged plan, not a promise that every item will be implemented exactly
 **Goal:** Complete the 2D presentation path and establish a realistic mod compatibility policy.
 
 - Menus, options, pause screen, inventory, chat, tooltips, maps, item/entity icons, debug overlays, and remaining GUI drawing operations.
-- Fabric event compatibility and semantic re-dispatch where needed.
-- Test common rendering mods and GUI mods.
+- Preserve Fabric WorldRenderEvents order, context availability, and cancellation semantics in Panda3D's replacement flow.
+- Preserve HudRenderCallback and ScreenEvents timing while routing supported DrawContext operations through the GUI renderer.
+- Test common rendering/model mods, legacy submission paths, and the documented direct-GL OPE extension boundary.
+- Maintain a reproducible compatibility matrix and document unsupported private-Mixin/framebuffer assumptions.
 - Document unsupported direct-GL and private-internals integrations.
 - Maintain a reproducible compatibility matrix.
 
