@@ -162,3 +162,14 @@ The five words form a documented, versioned bitfield schema. Before implementati
 Use explicit CPU pack/unpack routines and matching GL attribute declarations and GLSL decode logic; avoid implicit struct-layout assumptions. Add boundary/round-trip and GPU interpretation tests, including GL 4.2. Benchmark decode cost and memory/bandwidth behavior. The 20-byte stride is accepted; exact field bit allocation remains a required specification task before implementation.
 
 Reason: a fixed compact format reduces vertex bandwidth and arena footprint while giving Panda3D consistent ownership of the CPU-to-GPU mesh contract. Explicit versioning and tests prevent packing, VAO, and shader layouts from diverging.
+
+
+## D-035 — GPU-side material table with uint16 IDs (accepted)
+
+Panda3D will maintain a GPU-side material table addressed by compact **uint16 material IDs**. Material properties are stored once in the table rather than repeated in each vertex. IDs are packed into the existing D-034 20-byte/five-uint32 vertex schema when per-vertex material references are required; do not add another vertex word or increase the 20-byte stride. A mesh/partition-level ID is acceptable where the material is uniform and this does not compromise batching or semantics. Exact bit placement is coordinated with the pending D-034 field schema.
+
+The primary storage path is an SSBO on OpenGL 4.3+. Because core OpenGL 4.2 has no SSBO support, the required 4.2 path uses a separately validated compatible representation, with a texture buffer object as the preferred fallback. Both paths implement the same logical record schema and material-ID behavior. Never assume SSBO availability on the 4.2 baseline.
+
+Specify the table record schema, reserved/sentinel IDs, capacity, allocation/exhaustion behavior, bounds checks, update synchronization, and safe reuse. Do not reuse an ID while any queued mesh, published geometry, in-flight draw, or deferred resource can still refer to its previous record. Tie table generations and replacement to transactional reload and fence-guarded retirement (D-028/D-029); publish coherent updates at a frame boundary. Separate table-driven material parameters from pipeline state that requires distinct draw compatibility, and preserve ordering constraints such as translucency.
+
+Reason: a shared GPU table reduces per-vertex material data and supports compact geometry and efficient batching while retaining a correct GL 4.2 baseline. The SSBO is a capability-tier optimization, not a minimum-version requirement.
