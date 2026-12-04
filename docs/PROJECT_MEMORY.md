@@ -21,10 +21,13 @@ Panda3D is a custom OpenGL renderer being written from scratch as a Fabric mod f
 - Fabric mod platform.
 - GLFW windowing backend.
 - OpenGL renderer written from scratch.
-- Hybrid Forward+ rendering architecture.
-- Tiled versus clustered light assignment remains undecided.
-- OpenGL baseline is still undecided between 4.2 and 4.3.
+- Hybrid **Clustered Forward+** rendering architecture.
+- OpenGL 4.2 Core is the hard minimum; request 4.5 Core first, then 4.3 Core, then 4.2 Core.
+- OpenGL 4.5 is preferred; 4.3 is the recommended tier for compute shaders, SSBOs, and multi-draw indirect.
+- Windows and Linux are supported; macOS is explicitly out of scope.
 - The renderer should detect optional 4.4–4.6 core features and supported extensions at runtime.
+- Keep Minecraft's existing Window lifecycle; Mixin the existing glfwCreateWindow call site to negotiate the requested core context, without creating a second window.
+- Use LevelRenderer and Yarn 1.21.1 DrawContext as high-level world/GUI interception points; keep thin BufferBuilder/RenderSystem compatibility shims for third-party mods where feasible.
 - AZDO is a central design goal: minimize CPU/driver overhead, reduce redundant state changes, batch work, and avoid hidden synchronization.
 - GUI uses a dedicated 2D rendering pipeline while sharing the renderer's GPU resource infrastructure.
 - Implementation proceeds one subsystem at a time, with measurable checkpoints.
@@ -62,29 +65,32 @@ The 1.21.1 mapping layout means the replacement boundary crosses several package
 
 ## Critical OpenGL trade-offs
 
-- OpenGL 4.3 makes compute shaders, SSBOs, and multi-draw indirect core features. This is the cleanest baseline for GPU-built Forward+ light lists and indirect submission.
-- OpenGL 4.2 can be a wider compatibility floor, but it requires correct fallback paths for compute/SSBO/MDI functionality.
+- OpenGL 4.3 makes compute shaders, SSBOs, and multi-draw indirect core features. This is the recommended tier for GPU-built clustered light lists and indirect submission.
+- OpenGL 4.5 adds core DSA and is the preferred context tier.
+- OpenGL 4.2 is the hard compatibility floor and requires correct alternatives for compute/SSBO/MDI functionality.
+- Clustered Forward+ is intended to reduce CPU-side light assignment and submission overhead, not eliminate CPU work. A depth prepass is not automatically eliminated; reuse existing depth when possible and benchmark whether a dedicated pass is needed.
 - Persistent mapped storage is core in 4.4 or available through ARB_buffer_storage; it still needs careful range management and fences.
 - DSA is core in 4.5.
 - Shader draw parameters are core in 4.6.
 - Bindless textures remain optional extension functionality and must never be assumed.
-- macOS's documented OpenGL maximum is 4.1, so a 4.2/4.3 minimum excludes macOS OpenGL support. Apple has deprecated OpenGL; GLFW's current platform notes also warn that its macOS implementation is poorly maintained and not fully thread-safe. Explicitly decide whether macOS is out of scope.
+- macOS's documented OpenGL maximum is 4.1, below Panda3D's 4.2 hard minimum. macOS is therefore explicitly out of scope.
 - Detect capabilities using actual context version, extension advertisement, callable function pointers, and required limits.
 
 ## Current phase and next decisions
 
 **Current phase: Phase 0 — Brainstorming and research.**
 
-Open questions:
-1. OpenGL 4.2 minimum with fallback paths, or 4.3 minimum?
-2. Tiled or clustered Forward+?
-3. Should Panda3D adopt Minecraft's existing GLFW window handle first?
-4. Which Minecraft render call paths should be intercepted initially?
-5. What compatibility promises should be made for Fabric renderer APIs and mods issuing direct GL calls?
-6. Which text layout/glyph infrastructure should remain Minecraft-owned initially?
-7. What language/build/dependency policy should be locked before implementation?
+Confirmed: OpenGL tiers, supported operating systems, clustered Forward+, Window lifecycle/context hook, and high-level world/GUI interception strategy.
 
-The first coding milestone should not start until the required Phase 0 decisions and test hardware are clear.
+Remaining questions:
+1. What compatibility promises should be made for Fabric renderer APIs, WorldRenderEvents, and mods issuing direct GL calls?
+2. Which text layout/glyph infrastructure should remain Minecraft-owned initially?
+3. What language/build/dependency policy should be locked before implementation?
+4. Should the first render scheduler be a simple ordered pass executor or an explicit render graph?
+5. Should chunk CPU mesh generation remain vanilla initially, with Panda3D replacing upload/draw first?
+6. Which dynamic-light workloads justify the first clustered-light implementation?
+
+The first coding milestone should not start until the remaining Phase 0 decisions and test hardware are clear.
 
 ## Rules for future work
 
