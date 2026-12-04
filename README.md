@@ -101,3 +101,8 @@ Completed CPU meshes enter a bounded, priority-aware upload queue. The render th
 ## Suballocated GPU vertex arenas
 
 Chunk geometry lives in large Panda3D-owned GPU backing buffers divided into independently managed allocation ranges. Sections own ranges, not whole GL buffers. Rebuilds publish replacement ranges without overwriting geometry that may still be in flight; old ranges return to the allocator only after D-029 retirement fences signal. Arena growth must preserve existing live allocations, and allocator behavior must account for fragmentation, alignment, and bounded memory. See D-033.
+
+
+## Packed chunk vertex format
+
+Chunk geometry uses a Panda3D-owned, explicitly packed **20-byte vertex** consisting of five 32-bit unsigned words. The layout is shared by CPU mesh output, batched uploads, GPU arenas, and shader decoding. Exact bit allocations, precision/ranges, attribute declarations, and shader unpacking are specified and tested before implementation; do not silently change the layout. Preserve Minecraft/Fabric model semantics, including position, UVs, light, tint/color, normals, and material/render distinctions. See D-034.
