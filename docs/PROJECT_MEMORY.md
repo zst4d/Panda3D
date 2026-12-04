@@ -68,7 +68,7 @@ The 1.21.1 mapping layout means the replacement boundary crosses several package
 - DSA is core in 4.5.
 - Shader draw parameters are core in 4.6.
 - Bindless textures remain optional extension functionality and must never be assumed.
-- macOS's documented OpenGL maximum is 4.1, so a 4.2/4.3 minimum excludes macOS OpenGL support. Explicitly decide whether that is acceptable.
+- macOS's documented OpenGL maximum is 4.1, so a 4.2/4.3 minimum excludes macOS OpenGL support. Apple has deprecated OpenGL; GLFW's current platform notes also warn that its macOS implementation is poorly maintained and not fully thread-safe. Explicitly decide whether macOS is out of scope.
 - Detect capabilities using actual context version, extension advertisement, callable function pointers, and required limits.
 
 ## Current phase and next decisions
