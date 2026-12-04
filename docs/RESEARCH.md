@@ -408,3 +408,8 @@ The initial validation matrix is maintained in the O-011 section of ROADMAP.md. 
 ## D-027 — Resource lifetime model
 
 The selected ownership model has four scopes: Context, Renderer, World, and Reload. See DESIGN.md for the full ownership table and invariants. The important research/implementation questions are exact Fabric/Minecraft 1.21.1 lifecycle hook timing, the thread on which the GL context is current, resource reload commit boundaries, and the synchronization guarantees available for retiring GPU allocations. Do not assume that a callback named for shutdown or reload runs with the GL context current; verify its actual call path and thread before placing GL cleanup there. Panda3D must leave GLFW window and global GLFW lifecycle ownership with Minecraft.
+
+
+## D-028 — Transactional resource reloads
+
+The selected model is generation-based and transactional. Research/implementation must verify exact Minecraft 1.21.1 resource reload listener phases and threading, then place Panda3D candidate construction and render-thread publication at valid lifecycle boundaries. Do not assume all reload preparation callbacks run with a current GL context. GPU resources are published only after complete candidate validation, and retired generations remain alive until their final GPU use completes. Failed candidates are discarded while the previous generation remains active.
