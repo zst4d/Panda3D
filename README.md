@@ -86,3 +86,8 @@ Panda3D uses a fence-guarded deferred GPU resource retirement queue. Retired res
 ## Generation-tagged meshing jobs
 
 Chunk meshing jobs carry a world-generation ID, use cooperative cancellation, and have stale results rejected before upload or publication. Workers perform CPU-only work; GPU uploads remain on the context-owning render thread. See D-030.
+
+
+## Bounded priority meshing scheduler
+
+Chunk meshing runs on a bounded pool of long-lived workers with priority scheduling, queue backpressure, stale-job invalidation, and starvation protection. No thread is created per section. See D-031.
