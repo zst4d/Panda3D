@@ -132,3 +132,8 @@ Panda3D takes over chunk meshing as well as upload/draw. Build a custom Minecraf
 ## Confirmed lighting decision (D-026)
 
 Preserve vanilla sky/block lightmap semantics. Panda3D owns a lightweight Dynamic Light API as the primary dynamic illumination interface, feeding Clustered Forward+. Provide dedicated compatibility adapters for LambDynamicLights and RyoamicLights. Do not support every legacy dynamic-light mod by default; extra adapters need explicit evaluation. Adapters translate source data into Panda3D-owned light data and must not control internal GPU buffers/layouts. Dynamic lights do not trigger chunk remeshing or vanilla light propagation. Dynamic shadows are separate and optional.
+
+
+## O-011 compatibility matrix
+
+Initial validation covers: (1) Continuity + Camouflage or FramedBlocks (Better Grassify alternative) for Fabric Renderer API v1/custom models; (2) MiniHUD, with WorldEdit CUI as an extra, for world render events and overlays; (3) EMF + ETF and Storage Drawers or Tom's Simple Storage for entity/block-entity rendering; (4) REI plus a separately evaluated ModernUI or custom TTF/Smooth Font profile for GUI and glyph atlas; (5) LambDynamicLights and RyoamicLights in separate adapter profiles; (6) Xaero's Minimap or VoxelMap plus Litematica for best-effort legacy GL. Pin exact tested versions, record pass/fail/partial/unsupported, and test GL 4.2 and 4.3+ paths independently. Adapters feed common CPU-side light data; SSBOs are not part of the adapter contract. Reverse-Z is not assumed.
