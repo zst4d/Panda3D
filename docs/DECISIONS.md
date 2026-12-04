@@ -23,12 +23,12 @@ This file is the authoritative summary of confirmed project choices and decision
 | D-015 | Fabric Renderer API v1 is mandatory | Accepted | Panda3D is the active Renderer provider; declare fabric-renderer-api-v1:contains_renderer to disable default Indigo; only one provider may be active |
 | D-016 | Adopt a tiered Fabric/legacy/raw-GL compatibility contract | Accepted | Preserve documented Fabric event semantics; adapt common legacy submission; allow direct GL only at documented OPE hooks; private internals and competing renderers are unsupported/best-effort |
 | D-017 | Pin Fabric API 0.116.18+1.21.1 as the development baseline | Accepted | Latest stable release published for Minecraft 1.21.1 as of 2026-12-04; no automatic updates, only deliberate reviewed upgrades |
+| D-018 | Keep Minecraft text semantics; replace glyph GPU storage and drawing | Accepted | Retain FontManager/TextRenderer/TextHandler/font-provider behavior; Panda3D owns glyph atlas GPU storage/uploads and routes glyph geometry through its 2D pipeline |
 
 ## Remaining open decisions
 
 | ID | Question | Options / evidence needed | Current guidance |
 |---|---|---|---|
-| O-006 | GUI text path | Keep Minecraft text layout/glyph data and replace GPU drawing, or replace more of the glyph raster/upload path | Start by separating text layout/content from glyph GPU storage and drawing |
 | O-007 | Language and build/dependency policy | Confirm implementation language and permitted dependencies | Use Minecraft's bundled LWJGL/GLFW/OpenGL bindings where practical; avoid native dependency bloat |
 | O-009 | Chunk geometry ownership | Keep Minecraft's CPU mesh generation and replace upload/draw first, or replace more of chunk build submission | Preserve vanilla mesh semantics initially; measure rebuild and upload costs before redesigning them |
 | O-010 | Vanilla lighting and modded dynamic lights | Preserve lightmap-only path, optional dynamic lights, or a broader lighting extension interface | Preserve 1.21.1's sky/block lightmap exactly; clustered lists serve actual dynamic lights, not as a substitute for the lightmap |
