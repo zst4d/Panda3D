@@ -16,10 +16,12 @@ This is a staged plan, not a promise that every item will be implemented exactly
 - [x] Establish AZDO as a design goal.
 - [x] Audit key 1.21.1 mapping/Javadoc surfaces.
 - [x] Research OpenGL 4.2–4.6 capability boundaries and extension behavior.
-- [ ] Decide the minimum OpenGL version (4.2 or 4.3).
-- [ ] Decide tiled vs clustered Forward+.
-- [ ] Agree on target OS/GPU support and the window/context ownership contract.
-- [ ] Map the initial Mixin/render interception points and compatibility promises.
+- [x] Set OpenGL 4.2 Core as the hard minimum; prefer 4.5, then 4.3.
+- [x] Select clustered Forward+.
+- [x] Set Windows/Linux support; explicitly exclude macOS.
+- [x] Keep Minecraft's Window lifecycle and Mixin the existing glfwCreateWindow call site for context negotiation.
+- [x] Select LevelRenderer and Yarn 1.21.1 DrawContext as high-level interception surfaces, with BufferBuilder/RenderSystem compatibility shims.
+- [ ] Finish the detailed Fabric renderer/event compatibility contract.
 - [ ] Sign off on the first implementation milestone.
 
 **Exit criteria:** scope, baseline, initial integration strategy, and test hardware are clear enough to implement the bootstrap without guessing.
@@ -41,7 +43,8 @@ This is a staged plan, not a promise that every item will be implemented exactly
 
 **Goal:** Make Panda3D the owner of the renderer-facing window/context lifecycle while preserving Minecraft's expected client behavior.
 
-- Map the existing Minecraft Window lifecycle and GLFW callbacks.
+- Preserve Minecraft's existing Window lifecycle and GLFW callbacks.
+- Mixin the existing glfwCreateWindow call site to request 4.5 Core, then 4.3 Core, then 4.2 Core.
 - Establish a single GLFW window/context owner; do not create a second visible window.
 - Bridge window events, resize, framebuffer-size, focus, close, monitor, fullscreen, and swap behavior.
 - Verify HiDPI: screen coordinates and framebuffer pixel dimensions are handled separately.
@@ -132,8 +135,9 @@ This is a staged plan, not a promise that every item will be implemented exactly
 
 **Goal:** Enable high-throughput paths after correctness and profiling infrastructure exist.
 
-- Prototype tiled and clustered light assignment against a real workload.
-- Add GPU-generated light lists where compute + SSBO are available.
+- Implement clustered light assignment against a real Minecraft dynamic-light workload.
+- Add GPU-generated cluster/light lists where compute + SSBO are available; retain a correct 4.2 fallback.
+- Avoid a dedicated depth prepass when existing depth data is sufficient; add one only when correctness or measured performance requires it.
 - Add multi-draw indirect where core/extension capabilities and batch structure allow it.
 - Add persistent mapped upload arenas when buffer storage is available; retain a correct fallback.
 - Evaluate DSA, multi-bind, shader draw parameters, and optional bindless textures independently.
