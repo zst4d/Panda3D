@@ -255,3 +255,16 @@ Implementation/audit checklist:
 - [ ] Retain retired generations until all referencing GPU work has completed; then destroy via owning scope.
 - [ ] Test shader compile/link failure, texture upload failure, font atlas failure, model/material failure, allocation failure, and repeated reloads.
 - [ ] Confirm a failed reload does not disable Panda3D or force vanilla fallback while the previous generation remains valid.
+
+
+## Deferred GPU resource retirement — D-029 accepted
+
+- [ ] Implement a render-thread-owned retirement queue for GPU allocations.
+- [ ] Associate retirement batches with fences ordered after all represented final GPU uses.
+- [ ] Poll fences non-blockingly during normal frames; never stall rendering for ordinary retirement.
+- [ ] Reclaim chunk arena ranges and destroy old reload-generation resources only after completion.
+- [ ] Batch retirements behind shared fences where practical; measure queue overhead and pending bytes/count.
+- [ ] Treat timeout as pending; treat fence creation/wait failure as an error, never as safe-to-free.
+- [ ] Drain during shutdown after workers/submissions are quiesced and while the context remains current.
+- [ ] Define behavior for context loss/unavailable context without issuing invalid GL calls.
+- [ ] Test rapid chunk rebuilds, world transitions, repeated resource reloads, and shutdown with pending retirements.
