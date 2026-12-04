@@ -1,0 +1,151 @@
+# Panda3D — Roadmap
+
+**Current phase: Phase 0 — Brainstorming and research.**  
+This is a staged plan, not a promise that every item will be implemented exactly in this order. Dependencies and findings from each phase may adjust the sequence.
+
+## Phase 0 — Brainstorming, research and scope freeze
+
+**Goal:** Understand the Minecraft 1.21.1 rendering/presentation surface and agree on the architecture before writing renderer code.
+
+- [x] Confirm Minecraft 1.21.1 + Fabric target.
+- [x] Confirm the project is a from-scratch renderer, not a dependency on the upstream Panda3D engine.
+- [x] Confirm this is a rendering/presentation replacement, not a gameplay replacement.
+- [x] Choose GLFW.
+- [x] Choose a hybrid Forward+ direction.
+- [x] Choose a dedicated 2D GUI pipeline sharing GPU resource infrastructure.
+- [x] Establish AZDO as a design goal.
+- [x] Audit key 1.21.1 mapping/Javadoc surfaces.
+- [x] Research OpenGL 4.2–4.6 capability boundaries and extension behavior.
+- [ ] Decide the minimum OpenGL version (4.2 or 4.3).
+- [ ] Decide tiled vs clustered Forward+.
+- [ ] Agree on target OS/GPU support and the window/context ownership contract.
+- [ ] Map the initial Mixin/render interception points and compatibility promises.
+- [ ] Sign off on the first implementation milestone.
+
+**Exit criteria:** scope, baseline, initial integration strategy, and test hardware are clear enough to implement the bootstrap without guessing.
+
+## Phase 1 — Fabric bootstrap and diagnostics
+
+**Goal:** Establish a minimal, reliable mod shell without replacing visible rendering yet.
+
+- Pin Minecraft 1.21.1, Fabric Loader/API versions, mappings, Java toolchain, and LWJGL assumptions.
+- Create the minimal mod entry point and client-only initialization.
+- Add startup diagnostics for GL vendor, renderer, version, extensions, relevant limits, and current framebuffer size.
+- Add safe failure handling when required capabilities are absent.
+- Add CI for compile, remap, and basic tests.
+- Add a clear opt-in/fallback switch for early development.
+
+**Exit criteria:** the mod loads on a clean Fabric 1.21.1 client and produces a useful capability report without changing vanilla output.
+
+## Phase 2 — GLFW window and context integration
+
+**Goal:** Make Panda3D the owner of the renderer-facing window/context lifecycle while preserving Minecraft's expected client behavior.
+
+- Map the existing Minecraft Window lifecycle and GLFW callbacks.
+- Establish a single GLFW window/context owner; do not create a second visible window.
+- Bridge window events, resize, framebuffer-size, focus, close, monitor, fullscreen, and swap behavior.
+- Verify HiDPI: screen coordinates and framebuffer pixel dimensions are handled separately.
+- Verify VSync and frame pacing.
+- Preserve Minecraft/Fabric input routing and lifecycle expectations.
+
+**Exit criteria:** windowed/fullscreen transitions, focus, resize, close, and input remain correct with no duplicate window/context and no GL calls on the wrong thread.
+
+## Phase 3 — OpenGL device and resource foundation
+
+**Goal:** Build the smallest usable low-level renderer core.
+
+- Runtime OpenGL version/extension/entry-point capability model.
+- Debug callback and labelled diagnostics where available.
+- GPU resource wrappers and deterministic close/disposal behavior.
+- Shader compilation/linking and error reporting.
+- Buffers, textures, samplers, vertex formats, framebuffers and render targets.
+- Renderer-owned state cache with external-state invalidation.
+- Render-thread command queue integration.
+- Upload strategy with correct fallback for non-persistent mapping.
+
+**Exit criteria:** create, use, resize, reload, and destroy basic GPU resources without leaks, stale handles, hidden synchronization, or state corruption.
+
+## Phase 4 — First Panda3D frame
+
+**Goal:** Draw a known test frame into Minecraft's existing game window through Panda3D.
+
+- Replace the relevant clear/present path.
+- Draw a minimal triangle or test scene.
+- Verify viewport, framebuffer dimensions, depth, blending, shader compilation, and swap.
+- Keep a vanilla fallback for diagnosis.
+- Capture CPU and GPU timing baselines.
+
+**Exit criteria:** the test frame renders reliably on the chosen minimum and preferred capability paths.
+
+## Phase 5 — 2D GUI foundation
+
+**Goal:** Establish the dedicated GUI renderer before attempting the full in-game interface.
+
+- Orthographic 2D transforms and coordinate scaling.
+- Solid quads, gradients, textured quads, texture atlas handling.
+- Alpha blending, scissor/clip stack, and draw ordering.
+- Text glyph texture upload and rendering adapter.
+- Route a small, selected set of Minecraft DrawContext operations through Panda3D.
+- Test screen GUI and HUD without changing their gameplay/input behavior.
+
+**Exit criteria:** a selected menu and HUD subset renders correctly through Panda3D, including text, clipping, scaling, and resource reload.
+
+## Phase 6 — World geometry and chunk path
+
+**Goal:** Replace the GPU-side world geometry path in controlled slices.
+
+- Map BufferBuilder/BuiltBuffer/VertexBuffer/BufferRenderer and chunk upload lifetimes.
+- Translate Minecraft vertex formats, draw modes, render layers, and material state into Panda3D batches.
+- Render a simple opaque chunk mesh.
+- Add cutout geometry and texture/lightmap support.
+- Add camera transforms, frustum visibility, chunk distance, and rebuild/update behavior.
+- Validate chunk rebuilds while moving, loading, unloading, and changing resource packs.
+
+**Exit criteria:** representative terrain renders correctly without relying on vanilla GPU buffer submission.
+
+## Phase 7 — Complete world and special rendering
+
+**Goal:** Cover the rest of the visible Minecraft world.
+
+- Entities and entity features.
+- Block entities and block-entity renderers.
+- Translucent terrain, water, glass, and entity materials.
+- Particles, weather, sky, clouds, outlines, debug geometry, and special effects.
+- Post-processing, framebuffer chains, and final world composition.
+- Resource reload, world transition, dimension transition, and shutdown correctness.
+
+**Exit criteria:** the normal vanilla 1.21.1 world-rendering path can run with Panda3D as the actual renderer.
+
+## Phase 8 — Full GUI/HUD and compatibility
+
+**Goal:** Complete the 2D presentation path and establish a realistic mod compatibility policy.
+
+- Menus, options, pause screen, inventory, chat, tooltips, maps, item/entity icons, debug overlays, and remaining GUI drawing operations.
+- Fabric event compatibility and semantic re-dispatch where needed.
+- Test common rendering mods and GUI mods.
+- Document unsupported direct-GL and private-internals integrations.
+- Maintain a reproducible compatibility matrix.
+
+**Exit criteria:** all targeted vanilla GUI/HUD output is Panda3D-rendered and the documented compatibility set passes.
+
+## Phase 9 — Forward+ and AZDO optimization
+
+**Goal:** Enable high-throughput paths after correctness and profiling infrastructure exist.
+
+- Prototype tiled and clustered light assignment against a real workload.
+- Add GPU-generated light lists where compute + SSBO are available.
+- Add multi-draw indirect where core/extension capabilities and batch structure allow it.
+- Add persistent mapped upload arenas when buffer storage is available; retain a correct fallback.
+- Evaluate DSA, multi-bind, shader draw parameters, and optional bindless textures independently.
+- Tune batch sizes, chunk submission, visibility, resource lifetime, and synchronization.
+- Compare p50/p95/p99/max frame time, CPU submission time, and GPU time against vanilla.
+
+**Exit criteria:** each fast path has correctness tests, a capability gate, a fallback policy, and benchmark evidence.
+
+## Phase 10 — Stabilization and release readiness
+
+- Test on the minimum supported OpenGL baseline and at least one newer driver path.
+- Test multiple vendors where available.
+- Stress resource reloads, long sessions, world changes, alt-tab, resolution changes, and shutdown.
+- Fix resource leaks, GL errors, synchronization stalls, and frame pacing regressions.
+- Publish supported hardware/software matrix, known incompatibilities, profiling methodology, and user-facing configuration.
