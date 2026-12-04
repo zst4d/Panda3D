@@ -52,3 +52,7 @@ The selected Fabric API baseline is the latest stable release published for Mine
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Chunk geometry ownership
+
+Panda3D takes ownership of the chunk-building pipeline, including a custom SectionRenderDispatcher/meshing-worker replacement. Worker threads produce Panda3D-owned compact mesh data; completed meshes are uploaded into compact GPU vertex arenas and submitted through batched multi-draw-indirect paths where capabilities permit. Minecraft remains authoritative for world/chunk state and block/model semantics.
