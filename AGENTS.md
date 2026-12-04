@@ -83,3 +83,5 @@ undefined
 - GPU lifetime (D-029): use the fence-guarded deferred GPU resource retirement queue. Never destroy/reuse a retired allocation until a fence covering its final GPU use signals. Do not block normal rendering while polling. Batch retirements behind shared submission/frame fences where practical; avoid one fence per resource.
 
 - Meshing job lifecycle (D-030): tag every job/result with its world-generation ID. World unload/switch advances or invalidates the generation; queued old-generation jobs are cancelled, running jobs cooperatively check cancellation, and stale results are rejected before upload/publication. Workers are CPU-only and must never issue GL calls or upload directly.
+
+- Meshing scheduler (D-031): use a bounded pool of long-lived workers; never spawn a thread per section/job. Bound queued work and apply backpressure/coalescing. Prioritize visible and camera-near work, preserve urgent visible-section rebuilds, discard stale generations/revisions, and use priority aging/fairness so distant work cannot starve indefinitely. Worker count must be configurable and conservative by default; benchmark CPU contention and frame-time impact.
