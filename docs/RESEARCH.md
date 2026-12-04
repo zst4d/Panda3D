@@ -28,6 +28,8 @@ References:
 
 ### 1.2 Window and context path
 
+Keep Minecraft 1.21.1's existing `Window` lifecycle. Mixin the existing call site that invokes `glfwCreateWindow` to set context hints and negotiate 4.5 Core → 4.3 Core → 4.2 Core. Do not create a second window or replace Minecraft's callbacks and lifecycle.
+
 The target's window class is **net.minecraft.client.util.Window**, outside the Blaze3D packages. Its mapped fields include a GLFW window handle, GLFW error callback, a Minecraft WindowEventHandler, fullscreen state/video mode, and separate framebuffer width/height. It exposes swapBuffers().
 
 This establishes that "replace Blaze3D" needs a broader client presentation integration: the GLFW-backed Window and its callbacks/presentation path are Minecraft client code that Panda3D must also take over or adapt.
@@ -57,6 +59,8 @@ References:
 
 ### 1.4 Geometry, render layers, and world orchestration
 
+Use `LevelRenderer` as the high-level world-render interception surface. Keep a thin compatibility shim around `BufferBuilder` and `RenderSystem` so common third-party mod submission paths can be translated into Panda3D commands where feasible.
+
 The Minecraft 1.21.1 client render package contains several important seams:
 
 - **BufferBuilder** produces vertex data and can sort quad primitives by camera distance for translucent rendering.
@@ -77,6 +81,8 @@ References:
 - [LightmapTextureManager Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/render/LightmapTextureManager.html)
 
 ### 1.5 GUI and HUD boundary
+
+Use Yarn 1.21.1's `DrawContext` entry points for GUI fast paths. `GuiGraphics` is the Mojang-mapped name from other mapping contexts and must not be copied into Yarn-targeted Mixins.
 
 **DrawContext** is Minecraft's high-level drawing interface. Its mapped methods include fills, gradients, textured GUI sprites, and text drawing. **InGameHud** renders HUD elements using a DrawContext and the frame's tick counter.
 
@@ -114,18 +120,9 @@ References:
 
 ### 2.1 OpenGL 4.2 versus 4.3
 
-Khronos' OpenGL 4.3 announcement identifies compute shaders, shader-storage buffer objects (SSBOs), and indirect multi-draw as major 4.3 additions. These are directly relevant to GPU-driven Forward+:
+Panda3D's hard minimum is OpenGL 4.2 Core. At context creation, request 4.5 Core first, then 4.3 Core, then 4.2 Core. The preferred tier is 4.5; 4.3 is the recommended fallback because compute shaders, SSBOs, and multi-draw indirect are core there. The 4.2 tier must remain correct without those core features and therefore needs alternate light-list and submission paths.
 
-- Compute shaders can build per-tile/per-cluster light lists on the GPU.
-- SSBOs provide large shader-readable/writable buffers for light lists and scene data.
-- Multi-draw indirect allows multiple draw commands to be read from a buffer and issued by one API call.
-
-OpenGL 4.2 has useful capabilities, including image load/store, atomic counters, immutable texture storage, and base-instance drawing, but does not provide those three features in core. Extensions may expose additional functionality on some 4.2 contexts.
-
-Therefore:
-- Choose 4.3 as the minimum if compute + SSBO + MDI are essential to the baseline design.
-- Choose 4.2 as the minimum only if Panda3D is prepared to maintain correct alternate paths, such as CPU-built tile lists and conventional draw submission.
-- Do not conflate "GL 4.2 context" with "supports every extension first promoted after 4.2."
+OpenGL 4.5 adds core Direct State Access (DSA), the preferred resource-management path when available. Do not claim DSA alone guarantees higher frame rates; its value is reduced binding/state-management friction and a cleaner implementation surface. Runtime capability detection must still verify the actual context, extensions, entry points, and limits.
 
 References:
 - [Khronos: OpenGL 4.3 specification announcement](https://www.khronos.org/news/press/khronos-releases-opengl-4.3-specification-with-major-enhancements)
@@ -191,7 +188,9 @@ Reference:
 
 "Clustered Deferred and Forward Shading" by Olsson, Billeter, and Assarsson groups view samples by 3D properties including position/depth, rather than only 2D screen position. The research reports more precise mapping of lights to view samples and better worst-case behavior in scenes with high-frequency geometry and large depth discontinuities.
 
-That is relevant to voxel scenes, but clustered shading also adds a depth partition and more implementation complexity. Panda3D must benchmark tile dimensions, depth slicing, list memory, overflow handling, and GPU cost on real Minecraft worlds.
+That is relevant to voxel scenes, and Panda3D has selected clustered Forward+. Cluster construction and light-list generation should move to GPU compute + SSBOs on OpenGL 4.3+ where possible, with a correct 4.2 fallback. The aim is to reduce CPU-side light assignment and submission overhead, not to claim CPU work disappears. Scene extraction, compatibility adapters, synchronization, and command submission still have costs.
+
+Depth-aware cluster construction needs usable depth bounds, but those can come from a dedicated prepass or an already-required depth-producing pass. Clustered shading does not categorically eliminate the need for a depth prepass. Avoid a redundant pass where possible and decide using correctness tests and GPU timings. Benchmark cluster dimensions, depth slicing, list memory, overflow handling, and GPU cost on real Minecraft worlds.
 
 References:
 - [Chalmers research record](https://research.chalmers.se/en/publication/161725)
@@ -227,7 +226,7 @@ Reference:
 
 GLFW's FAQ states that macOS supports OpenGL core contexts only up to 4.1. Apple documents the 4.1 core profile as its highest OpenGL profile constant. A 4.2 or 4.3 minimum therefore excludes standard macOS OpenGL contexts. Current GLFW platform documentation also notes that OpenGL remains available but is deprecated by Apple, poorly maintained, implemented on top of Metal on modern systems, and not fully thread-safe.
 
-This is a product decision, not a technical detail to hide. Before choosing the baseline, define whether macOS is unsupported by design and define the Windows/Linux GPU support matrix. If macOS support is required, the OpenGL baseline would need to be lower or a different platform strategy.
+This is now a confirmed product decision: Panda3D supports Windows and Linux only; macOS is explicitly out of scope because its documented OpenGL ceiling is 4.1, below the 4.2 hard minimum. Define and test the Windows/Linux GPU support matrix before release.
 
 Mojang's 2021 technical note announced the move to an OpenGL 3.2 core profile. That is a useful historical reminder that Panda3D's proposed 4.2/4.3 requirement is stricter than the original rendering API floor, rather than something guaranteed by the game itself.
 
@@ -239,9 +238,9 @@ References:
 ## 6. Research conclusions and next experiments
 
 1. Map the exact 1.21.1 render loop and all GL call sites that must be owned or adapted.
-2. Decide whether the project's minimum is 4.2 with fallback paths or 4.3 with compute/SSBO/MDI as core functionality.
-3. Define whether macOS is explicitly out of scope.
-4. Build a small tiled and/or clustered light-list prototype only after establishing a representative dynamic-light workload.
+2. Implement context negotiation in the existing Window creation path: request 4.5 Core, then 4.3 Core, then 4.2 Core.
+3. Build the clustered light-list path, beginning with GPU compute + SSBOs on 4.3+ and a correct 4.2 fallback.
+4. Profile whether depth bounds can reuse an existing depth pass or require a dedicated prepass in each target workload.
 5. Test a persistent upload ring against a correct fallback on more than one driver.
 6. Treat RenderSystem, GlStateManager, Window, Framebuffer, VertexBuffer, BufferRenderer, RenderLayer, WorldRenderer, DrawContext, and InGameHud as the initial 1.21.1 audit list—not as a final Mixin list.
 7. Preserve Fabric event and mod-facing semantics wherever the new renderer bypasses vanilla rendering paths.
