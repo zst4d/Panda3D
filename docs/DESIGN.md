@@ -220,7 +220,7 @@ Panda3D preserves supported Fabric and Minecraft rendering semantics while ownin
 
 **Pinned development baseline: Fabric API `0.116.18+1.21.1`.** This is the latest stable Fabric API artifact published for Minecraft 1.21.1 as of 2026-12-04. Use this exact version for development, compilation, and compatibility testing.
 
-Keep the dependency pinned. Do not use a dynamic version, version range, Gradle latest selector, or an automatic dependency-update bot for Fabric API. A newer 1.21.1 Fabric API release may be adopted only through an explicit project decision after reviewing its release notes, checking API/source changes, recompiling, and running the renderer compatibility suite. The exact version used for builds must be visible in the version catalog or `gradle.properties` once those files are created.
+Keep the dependency pinned. Do not use a dynamic version, version range, Gradle latest selector, or an automatic dependency-update bot for Fabric API. A newer 1.21.1 Fabric API release may be adopted only through an explicit project decision after reviewing its release notes, checking API/source changes, recompiling, and running the renderer compatibility suite. The exact version used for builds must be visible in `gradle.properties` once the initial build files are created.
 
 The runtime minimum declared in `fabric.mod.json` is a separate compatibility-policy choice: do not automatically equate the exact development pin with an exact runtime requirement. Set the minimum after testing the actual API surfaces Panda3D uses, and document the tested runtime range.
 
