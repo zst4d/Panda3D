@@ -90,7 +90,7 @@ References:
 
 Fabric documents **WorldRenderEvents** as events invoked during **WorldRenderer.render**, with ordered phases such as START, AFTER_SETUP, BEFORE_ENTITIES, AFTER_ENTITIES, BEFORE_DEBUG_RENDER, AFTER_TRANSLUCENT, LAST, and END.
 
-These events are integration hooks, not a low-level rendering backend. If Panda3D replaces or bypasses parts of vanilla WorldRenderer, it should preserve equivalent event semantics or re-dispatch relevant callbacks deliberately. Simply relying on WorldRenderEvents will not replace Blaze3D or the Minecraft GPU path.
+These events are integration hooks, not a low-level rendering backend. If Panda3D replaces or bypasses parts of vanilla WorldRenderer, it should preserve equivalent event semantics or re-dispatch relevant callbacks deliberately. The 1.21.1 API documentation explicitly notes that large-scale renderers may preserve compatibility by calling event invokers that their replacement flow would otherwise break. The events are also documented as independent of the Fabric Rendering API and Indigo. Simply relying on WorldRenderEvents will not replace Blaze3D or the Minecraft GPU path.
 
 References:
 - [Fabric 1.21.1 rendering HUD guide](https://github.com/FabricMC/fabric-docs/blob/main/versions/1.21.1/develop/rendering/hud.md)
@@ -225,7 +225,7 @@ Reference:
 
 ## 5. Platform compatibility warning
 
-GLFW's FAQ states that macOS supports OpenGL core contexts only up to 4.1. Apple documents the 4.1 core profile as its highest OpenGL profile constant. A 4.2 or 4.3 minimum therefore excludes standard macOS OpenGL contexts.
+GLFW's FAQ states that macOS supports OpenGL core contexts only up to 4.1. Apple documents the 4.1 core profile as its highest OpenGL profile constant. A 4.2 or 4.3 minimum therefore excludes standard macOS OpenGL contexts. Current GLFW platform documentation also notes that OpenGL remains available but is deprecated by Apple, poorly maintained, implemented on top of Metal on modern systems, and not fully thread-safe.
 
 This is a product decision, not a technical detail to hide. Before choosing the baseline, define whether macOS is unsupported by design and define the Windows/Linux GPU support matrix. If macOS support is required, the OpenGL baseline would need to be lower or a different platform strategy.
 
