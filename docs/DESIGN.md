@@ -709,3 +709,18 @@ Queue and worker constraints:
 - Keep the worker pool configurable for testing and constrained systems. Benchmark worker counts and priority policies against CPU contention, frame-time percentiles, chunk update latency, and memory pressure.
 
 The scheduler integrates with D-030 generation/revision validation and D-029 deferred GPU retirement. It does not change the rule that all GPU uploads and GL operations occur on the context-owning render thread.
+
+
+## Batched asynchronous chunk upload pipeline — D-032
+
+Meshing and GPU upload are separate stages. Bounded CPU-only workers produce compact Panda3D mesh results and publish them into a bounded, priority-aware upload queue. They never call OpenGL, allocate GPU arena ranges, or mutate renderer-owned GPU resources.
+
+The render thread is the sole upload executor because it owns the active OpenGL context. At a controlled point in the frame, it drains eligible work in batches, grouping compatible mesh uploads to reduce driver/API call overhead. Draining is constrained by configurable per-frame byte and/or time budgets so a burst of completed chunk builds cannot consume an unbounded portion of a frame. The budget and batch size are tunable and must be measured; do not assume one fixed value is optimal for every device.
+
+Before queue insertion and again immediately before upload, validate each result's world-generation ID and per-section rebuild revision from D-030. Coalesce superseded pending uploads for the same section where possible. Bound both queued item count and retained CPU bytes. When saturated, preserve urgent visible work, defer or replace lower-priority work under an explicit policy, and use fairness/aging to avoid starving distant work indefinitely. Rejected/stale results release their CPU-side storage without creating GPU allocations.
+
+Upload batching must preserve mesh/material/render-layer boundaries, vertex formats, offsets, and ordering requirements. Compatible data may share staging/submission operations, but unrelated sections must remain independently addressable for rebuild and retirement. The upload path writes into Panda3D-owned compact GPU vertex arenas; it does not publish a section as drawable until its upload metadata and allocations are valid.
+
+Keep a correct OpenGL 4.2 path. Newer mechanisms such as persistent mapped staging/ring buffers are capability-gated and require explicit range ownership and synchronization. Do not assume persistent mapping or a particular extension is universally available. Avoid glFinish and normal-frame blocking waits. Upload submission is not proof that the GPU has finished reading the destination: D-029 fences still govern later arena-range reuse and resource retirement after final draw use.
+
+Instrument queue depth and retained bytes, batch count/size, upload bytes and CPU submission time, per-frame budget usage/overruns, queue wait time, stale/coalesced/rejected work, and visible-section upload latency. Benchmark p50/p95/p99/max frame times and GPU/CPU behavior under chunk rebuild bursts, rapid movement, resource reload, and constrained memory. This is a planned architecture, not an implemented subsystem.
