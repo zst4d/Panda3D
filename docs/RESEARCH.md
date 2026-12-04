@@ -352,3 +352,37 @@ Do not confuse this with eliminating all native calls: LWJGL provides Java bindi
 The intended build direction is Gradle + Fabric Loom + Gradle Wrapper, one Gradle project initially, minimal production dependencies, and separate test-only dependencies. Exact Gradle, Loom, Loader, and JDK versions have not yet been selected; verify compatibility as a set before creating the initial build rather than copying arbitrary "latest" versions.
 
 The dependency inventory should prefer Minecraft's bundled LWJGL/GLFW/OpenGL bindings, JOML, logging, Fabric API, and Mixin. Avoid duplicate native libraries and extra math/graphics/font frameworks.
+
+
+## 8. Build toolchain selection (2026-12-04)
+
+The selected development toolchain is JDK 21 (Temurin), Fabric Loom 1.17.21, Gradle Wrapper 9.9.3, Fabric Loader 0.20.1, Fabric API 0.116.18+1.21.1, and Yarn 1.21.1+build.3.
+
+Why Loom 1.17.21: the stable 1.17 line's development source sets Java source/target and JavaCompile release to 21. Its development wrapper is Gradle 9.5.0. Loom 1.18 and 1.19 development source sets Java 25, so these lines require a Java 25 JVM to load/run the plugin and are intentionally not selected for the Java-21-only toolchain.
+
+Why Gradle 9.9.3: this is the current stable release in the 2026-12-04 snapshot. Gradle's compatibility matrix supports running Gradle on Java 21 from Gradle 8.5 onward. Gradle 9.9.3 also includes security fixes that are absent from older 9.5.x releases. Panda3D chooses the binary-only distribution and pins its published SHA-256 to keep downloads smaller and verify the wrapper download.
+
+**Compatibility caveat:** Loom 1.17.21's development branch uses Gradle 9.5.0. Gradle 9.9.3 is selected as a newer stable runtime, but the exact pair must be proven by the first clean CI build. CI must run mapped compilation, resources, tests (when present), and remapJar. If any Loom/Gradle incompatibility appears, stop and make an explicit version decision rather than silently changing JDK or build versions.
+
+Fabric Loader 0.20.1 is the latest stable release in the current Loader release listing and is available for Minecraft 1.21.1. Pin it as the development/test baseline. As with Fabric API, the minimum versions advertised to players are a separate compatibility policy and must be based on tested requirements.
+
+Build structure and dependency policy:
+- Groovy Gradle DSL, one Gradle project, no version catalog/buildSrc/composite build initially.
+- Store the small set of versions in gradle.properties and build.gradle.
+- Commit the Wrapper, use gradle-9.9.3-bin.zip, and pin its distribution SHA-256: 4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b.
+- Use the official remapping plugin ID net.fabricmc.fabric-loom-remap for Minecraft 1.21.1.
+- JDK runtime and Java compile target are both 21 (Temurin in CI); JavaCompile release is 21.
+- Reuse Minecraft/Fabric LWJGL, GLFW, OpenGL, JOML, logging and Mixin dependencies. Add no duplicate native libraries or extra runtime frameworks.
+- Initially add no extra production libraries. JUnit Jupiter may be added in test scope when concrete unit tests are introduced.
+- Do not emit sources/Javadoc/shaded artifacts by default; CI publishes the remapped distributable JAR.
+
+References:
+- [Fabric Loom official release history](https://github.com/FabricMC/fabric-loom/releases)
+- [Fabric Loom Maven versions and publication dates](https://maven.fabricmc.net/net/fabricmc/fabric-loom/)
+- [Fabric Loom 1.17 development build configuration (Java 21 and Gradle 9.5 wrapper)](https://github.com/FabricMC/fabric-loom/tree/dev/1.17)
+- [Fabric Loom current plugin IDs and remapping guide](https://docs.fabricmc.net/develop/loom/)
+- [Gradle 9.9.3 release notes and security fixes](https://docs.gradle.org/9.9.3/release-notes.html)
+- [Gradle Java runtime compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html)
+- [Gradle Wrapper documentation](https://docs.gradle.org/current/userguide/gradle_wrapper.html)
+- [Fabric Loader releases](https://github.com/FabricMC/fabric-loader/releases)
+- [Fabric Meta API documentation](https://github.com/FabricMC/fabric-meta/blob/master/README.md)
