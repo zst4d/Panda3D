@@ -26,7 +26,10 @@ This is a staged plan, not a promise that every item will be implemented exactly
 - [x] Make Fabric Renderer API v1 mandatory and designate Panda3D as the active renderer provider.
 - [x] Pin Fabric API `0.116.18+1.21.1` as the development/test baseline; require explicit review and tests for upgrades.
 - [x] Choose Java 21 for the entire initial implementation; prohibit a project-owned JNI/native renderer core without measured justification.
-- [ ] Verify and pin exact Gradle, Fabric Loom, Loader, and JDK toolchain versions; finalize the runtime/test dependency allowlist.
+- [x] Pin JDK 21, Fabric Loom 1.17.21, Gradle Wrapper 9.9.3, and Fabric Loader 0.20.1 for development/testing.
+- [x] Choose one Gradle project, Groovy DSL, and a small pinned dependency set that reuses Minecraft/Fabric libraries.
+- [x] Choose binary-only Wrapper downloads with checksum verification and minimal CI artifacts.
+- [ ] Validate the exact Loom 1.17.21 + Gradle 9.9.3 pair in the first clean CI build.
 - [x] Define Fabric event, legacy API, and controlled direct-GL compatibility tiers.
 - [x] Keep Minecraft's text/font semantics and replace Panda3D's glyph-atlas GPU storage and draw path.
 - [ ] Audit the exact pinned Renderer API v1 surface, Indigo exclusion/initialization, event contexts, representative mod compatibility, and the 1.21.1 glyph upload seam.
@@ -38,8 +41,9 @@ This is a staged plan, not a promise that every item will be implemented exactly
 
 **Goal:** Establish a minimal, reliable mod shell without replacing visible rendering yet.
 
-- Pin Minecraft 1.21.1, Fabric Loader, Fabric API `0.116.18+1.21.1`, Yarn mappings, Java 21 toolchain, Gradle Wrapper, Fabric Loom, and LWJGL assumptions.
+- Pin Minecraft 1.21.1, Fabric Loader 0.20.1, Fabric API `0.116.18+1.21.1`, Yarn `1.21.1+build.3`, JDK 21, Fabric Loom 1.17.21, and Gradle Wrapper 9.9.3.
 - Create the minimal Java 21 mod entry point and client-only initialization.
+- Validate Gradle 9.9.3 + Loom 1.17.21 on Temurin JDK 21 before adding renderer implementation.
 - Add startup diagnostics for GL vendor, renderer, version, extensions, relevant limits, and current framebuffer size.
 - Add safe failure handling when required capabilities are absent.
 - Add CI for compile, remap, and basic tests.
