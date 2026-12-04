@@ -20,20 +20,23 @@ This file is the authoritative summary of confirmed project choices and decision
 | D-012 | Preserve Minecraft's Window lifecycle and hook GLFW context creation | Accepted | Mixin the existing glfwCreateWindow call site; do not create a second window |
 | D-013 | Use high-level world/GUI interception with a thin legacy compatibility shim | Accepted | Fast paths at LevelRenderer and Yarn 1.21.1 DrawContext; adapt BufferBuilder/RenderSystem where feasible |
 | D-014 | Use an Ordered Pass Executor (OPE), not a render graph | Accepted | Fixed deterministic core order, predefined mod extension points, no arbitrary reordering; OPE owns Panda3D's frame through presentation |
+| D-015 | Fabric Renderer API v1 is mandatory | Accepted | Panda3D is the active Renderer provider; declare fabric-renderer-api-v1:contains_renderer to disable default Indigo; only one provider may be active |
+| D-016 | Adopt a tiered Fabric/legacy/raw-GL compatibility contract | Accepted | Preserve documented Fabric event semantics; adapt common legacy submission; allow direct GL only at documented OPE hooks; private internals and competing renderers are unsupported/best-effort |
 
 ## Remaining open decisions
 
 | ID | Question | Options / evidence needed | Current guidance |
 |---|---|---|---|
-| O-005 | Exact Fabric renderer compatibility contract | Identify relevant Fabric Renderer API contracts, event re-dispatch, adapters, and unsupported paths | Preserve semantic events where possible; do not treat WorldRenderEvents as a complete backend interface |
 | O-006 | GUI text path | Keep Minecraft text layout/glyph data and replace GPU drawing, or replace more of the glyph raster/upload path | Start by separating text layout/content from glyph GPU storage and drawing |
 | O-007 | Language and build/dependency policy | Confirm implementation language and permitted dependencies | Use Minecraft's bundled LWJGL/GLFW/OpenGL bindings where practical; avoid native dependency bloat |
 | O-009 | Chunk geometry ownership | Keep Minecraft's CPU mesh generation and replace upload/draw first, or replace more of chunk build submission | Preserve vanilla mesh semantics initially; measure rebuild and upload costs before redesigning them |
 | O-010 | Vanilla lighting and modded dynamic lights | Preserve lightmap-only path, optional dynamic lights, or a broader lighting extension interface | Preserve 1.21.1's sky/block lightmap exactly; clustered lists serve actual dynamic lights, not as a substitute for the lightmap |
+| O-011 | Compatibility test pack and exact API/event audit | Pin the Fabric API version; verify Renderer API v1 initialization, Indigo exclusion, event contexts, and representative mods | Build reproducible tests for API models, callbacks, legacy submission, and the approved direct-GL boundary |
 
 ## Resolved question history
 
 - **O-008 — Render graph and pass scheduler:** Resolved as **D-014**. Panda3D uses a fixed, deterministic Ordered Pass Executor for the complete renderer frame. Third-party passes are allowed only at predefined extension points; core passes cannot be reordered or replaced. Resource lifetime remains with resource-management systems, and synchronization stays explicit rather than inferred by a render graph.
+- **O-005 — Fabric renderer compatibility contract:** Resolved as **D-015 and D-016**. Fabric Renderer API v1 is mandatory and Panda3D is the sole active provider. Documented Fabric event semantics are preserved; common legacy APIs receive targeted adapters; raw OpenGL is supported only at documented OPE extension points. Exact API/event verification and the compatibility test pack remain tracked in O-011.
 
 ## Decision rules
 
