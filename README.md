@@ -18,7 +18,7 @@ Panda3D is **not** a replacement for Minecraft's gameplay engine. Minecraft cont
 | Supported OS | Windows and Linux |
 | Rendering model | Hybrid Clustered Forward+ |
 | Frame scheduler | Ordered Pass Executor (OPE), fixed core order |
-| GUI | Dedicated 2D pipeline sharing GPU resources |
+| GUI | Dedicated 2D pipeline; Minecraft text layout with Panda3D-owned glyph GPU atlases/drawing |
 | Fabric model compatibility | Fabric Renderer API v1 is mandatory; Panda3D is the active provider |
 | Compatibility | Fabric event semantics, thin legacy adapters, controlled direct-GL hooks |
 | Performance goal | AZDO-inspired low CPU/driver overhead, measured rather than assumed |
