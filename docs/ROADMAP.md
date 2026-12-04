@@ -280,3 +280,16 @@ Implementation/audit checklist:
 - [ ] Ensure stale results release CPU data without creating GPU allocations.
 - [ ] Ensure workers never issue GL calls or perform GPU uploads.
 - [ ] Test world unload/switch during active meshing, rapid rebuilds of one section, late worker completion, and shutdown with queued/running jobs.
+
+
+## Bounded priority meshing scheduler — D-031 accepted
+
+- [ ] Implement a bounded pool of long-lived CPU-only meshing workers.
+- [ ] Add a bounded pending queue with explicit backpressure behavior.
+- [ ] Implement visible/near-camera and urgent visible-rebuild priority ordering.
+- [ ] Add priority aging or equivalent starvation protection.
+- [ ] Coalesce superseded queued jobs per section and remove stale generation/revision jobs.
+- [ ] Ensure queue saturation cannot permanently lose a required current visible rebuild.
+- [ ] Make worker count configurable with a conservative default; account for render-thread/game CPU load.
+- [ ] Instrument queue depth, active workers, priority distribution, queue wait/execution time, cancellations, coalescing, and starvation.
+- [ ] Benchmark worker counts and scheduler policies using frame-time percentiles, chunk update latency, CPU contention, and memory pressure.
