@@ -218,6 +218,12 @@ Panda3D preserves supported Fabric and Minecraft rendering semantics while ownin
 
 ### 10.1 Fabric Renderer API v1 is mandatory
 
+**Pinned development baseline: Fabric API `0.116.18+1.21.1`.** This is the latest stable Fabric API artifact published for Minecraft 1.21.1 as of 2026-12-04. Use this exact version for development, compilation, and compatibility testing.
+
+Keep the dependency pinned. Do not use a dynamic version, version range, Gradle latest selector, or an automatic dependency-update bot for Fabric API. A newer 1.21.1 Fabric API release may be adopted only through an explicit project decision after reviewing its release notes, checking API/source changes, recompiling, and running the renderer compatibility suite. The exact version used for builds must be visible in the version catalog or `gradle.properties` once those files are created.
+
+The runtime minimum declared in `fabric.mod.json` is a separate compatibility-policy choice: do not automatically equate the exact development pin with an exact runtime requirement. Set the minimum after testing the actual API surfaces Panda3D uses, and document the tested runtime range.
+
 Implement the Minecraft 1.21.1 Fabric Renderer API v1 as a core Panda3D requirement. Panda3D is the active Fabric renderer plugin and provides the API implementation; it must not delegate rendering to Indigo or require a separate renderer implementation.
 
 - Implement the public Renderer API v1 contract for the pinned 1.21.1 Fabric API version, including the Renderer provider, material, mesh, model, and render-facing interfaces that are part of that version.
@@ -261,7 +267,7 @@ Preserve Fabric's HUD and screen callback lifecycle while routing supported draw
 - DrawContext operations issued by screens, widgets, HUD callbacks, and compatible mods are translated to Panda3D 2D commands without changing screen behavior, input, focus, or widget logic.
 - Preserve clipping, draw order, blending, texture/sprite lookup, glyph/text semantics, and GUI scaling.
 
-Audit the exact Fabric API 0.115.6+1.21.1 callback surface against the project's eventual pinned version before finalizing Mixin targets or claiming support for every callback.
+Audit callback signatures and lifecycle behavior against the exact pinned Fabric API 0.116.18+1.21.1 artifact before finalizing Mixin targets or claiming support for every callback.
 
 ### 10.4 Other Fabric rendering integrations
 
