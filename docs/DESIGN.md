@@ -214,15 +214,115 @@ The exact relationship between Minecraft's existing render-task queue and Panda3
 
 ## 10. Compatibility strategy
 
-The goal is to preserve Minecraft/Fabric-facing semantics where practical, not to promise perfect compatibility with every mod.
+Panda3D preserves supported Fabric and Minecraft rendering semantics while owning the GPU pipeline. Compatibility is tiered; it is not a promise that arbitrary renderer internals or unrestricted OpenGL calls will continue to work unchanged.
 
-The primary fast paths should intercept high-level Minecraft entry points: **LevelRenderer** for world-render orchestration and **DrawContext** for GUI drawing (the Yarn 1.21.1 name; do not substitute the Mojang-mapped `GuiGraphics` name when writing Yarn Mixins).
+### 10.1 Fabric Renderer API v1 is mandatory
 
-Keep a thin compatibility shim over **BufferBuilder** and **RenderSystem** so third-party mods using familiar legacy submission/state entry points have a translation path into Panda3D where feasible. Also adapt RenderLayer material/state descriptions, buffer upload/draw entry points, framebuffer/shader wrappers, and relevant Fabric callbacks. The shim is a compatibility boundary, not a promise that arbitrary direct OpenGL calls or every private renderer modification will work.
+Implement the Minecraft 1.21.1 Fabric Renderer API v1 as a core Panda3D requirement. Panda3D is the active Fabric renderer plugin and provides the API implementation; it must not delegate rendering to Indigo or require a separate renderer implementation.
 
-WorldRenderEvents are useful semantic extension points, but they are not a renderer replacement API. If Panda3D bypasses parts of the vanilla WorldRenderer flow, it should deliberately preserve or re-dispatch relevant Fabric events at equivalent phases where possible.
+- Implement the public Renderer API v1 contract for the pinned 1.21.1 Fabric API version, including the Renderer provider, material, mesh, model, and render-facing interfaces that are part of that version.
+- Translate API materials, meshes, quads, model output, and their documented properties into Panda3D's internal material and geometry representation. Preserve the API's semantic features such as blend mode, emissive behavior, diffuse/AO flags, color/quad metadata, and supported culling/model behavior.
+- Keep Panda3D's internal vertex formats and GPU storage private. The API is the compatibility boundary; model authors should not need to know Panda3D's vertex layout or submission implementation.
+- Register exactly one Panda3D Renderer provider through Fabric Renderer API v1. RendererAccess permits only one active Renderer plugin in a game instance.
+- Declare the Fabric renderer-provider marker in fabric.mod.json:
+  custom.fabric-renderer-api-v1:contains_renderer = true
+  This tells Fabric to disable the default Indigo renderer when Panda3D is present. Do not attempt to register alongside Indigo or silently swallow a duplicate-registration failure.
+- Detect and report a conflict with another non-default Renderer provider clearly. Multiple renderer implementations cannot own RendererAccess simultaneously.
 
-Mods that directly mutate GL state, replace private render methods, assume a vanilla vertex-buffer implementation, or depend on a specific shader pipeline may require compatibility work. Maintain a tested compatibility matrix; do not silently claim that all rendering mods are supported.
+Fabric Renderer API v1 is not optional compatibility or a later enhancement. Panda3D must support the pinned version's core API before claiming general Fabric custom-model compatibility.
+
+### 10.2 Fabric world-render events
+
+Preserve Fabric 1.21.1 WorldRenderEvents by invoking the actual Fabric event invokers from Panda3D's replacement flow at equivalent semantic phases. Do not merely create similarly named Panda3D callbacks and assume that satisfies Fabric compatibility.
+
+The documented event order is:
+
+1. START
+2. AFTER_SETUP
+3. BEFORE_ENTITIES
+4. AFTER_ENTITIES
+5. BEFORE_BLOCK_OUTLINE
+6. BLOCK_OUTLINE, unless cancelled by BEFORE_BLOCK_OUTLINE
+7. BEFORE_DEBUG_RENDER
+8. AFTER_TRANSLUCENT
+9. LAST
+10. END
+
+The bridge must preserve each event's documented meaning and cancellation behavior. In particular, all BEFORE_BLOCK_OUTLINE listeners run, and cancellation suppresses the default outline and the corresponding BLOCK_OUTLINE event. The bridge must construct a valid WorldRenderContext and preserve availability rules for its properties: frustum is null during START; matrixStack is only available at AFTER_ENTITIES and later; consumers are unavailable before BEFORE_ENTITIES and after BEFORE_DEBUG_RENDER. VertexConsumer coordinates must retain Fabric's camera-relative convention.
+
+WorldRenderEvents are semantic compatibility hooks, not a requirement to reproduce every vanilla framebuffer implementation detail. Some mods that write directly to a vanilla framebuffer may need an adapter or may remain unsupported if Panda3D's render targets differ. Prefer supported model, render-layer, consumer, and OPE extension interfaces when they can satisfy the mod's use case.
+
+### 10.3 HUD and screen callbacks
+
+Preserve Fabric's HUD and screen callback lifecycle while routing supported drawing operations through Panda3D's dedicated 2D renderer.
+
+- HudRenderCallback must retain its documented timing after the in-world HUD has been rendered and continue to receive the expected DrawContext and tick information.
+- ScreenEvents before/after initialization, render, and other supported lifecycle callbacks must remain ordered and receive the expected Screen and DrawContext objects.
+- DrawContext operations issued by screens, widgets, HUD callbacks, and compatible mods are translated to Panda3D 2D commands without changing screen behavior, input, focus, or widget logic.
+- Preserve clipping, draw order, blending, texture/sprite lookup, glyph/text semantics, and GUI scaling.
+
+Audit the exact Fabric API 0.115.6+1.21.1 callback surface against the project's eventual pinned version before finalizing Mixin targets or claiming support for every callback.
+
+### 10.4 Other Fabric rendering integrations
+
+Audit and adapt the 1.21.1 APIs used for dimension-specific sky/cloud/weather rendering, fluid rendering, particles, entity renderers, block-entity renderers, and custom model loading. Preserve their game-facing registration and invocation semantics when their draw operations can be translated into Panda3D's geometry/material/GUI paths.
+
+Do not claim that every specialized renderer API is supported until it has an identified adapter and a reproducible test. Record unsupported paths explicitly in the compatibility matrix.
+
+### 10.5 Legacy Minecraft rendering adapters
+
+Provide thin, targeted adapters for common legacy submission and state APIs:
+
+- BufferBuilder and BuiltBuffer.
+- VertexConsumer and VertexConsumerProvider.
+- BufferRenderer and VertexBuffer.
+- RenderLayer material/state descriptions.
+- RenderSystem and GlStateManager operations that can be represented by Panda3D.
+
+These adapters translate supported draw data and state intent into Panda3D commands. Preserve vertex format, draw mode, material, translucency sorting, lightmap, overlay, and relevant state semantics. They are not a full emulation of every Blaze3D implementation detail and must not become a second renderer architecture.
+
+### 10.6 Controlled direct-OpenGL extension path
+
+Direct LWJGL/OpenGL rendering is supported only when a mod uses a documented OPE extension point and follows its external-GL contract. The callback runs on the context-owning render thread while Panda3D's context is current.
+
+At an approved boundary Panda3D must:
+
+1. Finish/flush pending Panda3D commands that must precede the extension.
+2. Establish and document the intended render target, viewport, matrices, and baseline depth/blend/cull/scissor state for that extension point.
+3. Invoke the extension callback.
+4. Invalidate Panda3D's cached GL state after external code returns.
+5. Rebind Panda3D's required state before subsequent core work.
+
+Do not query, snapshot, and restore every OpenGL state variable around every extension by default; that would add broad overhead and still would not make arbitrary assumptions about vanilla framebuffers or shader programs safe. The extension contract must identify which target and outputs are valid at each insertion point. Mods are responsible for their own GL object lifetime and must not issue GL calls from arbitrary worker threads.
+
+Direct GL calls outside a documented boundary are unsupported. A mod that changes hidden state or writes to an incompatible vanilla target is not made compatible merely because it uses LWJGL.
+
+### 10.7 Explicit compatibility limits
+
+The initial support policy is:
+
+| Integration type | Policy |
+|---|---|
+| Fabric Renderer API v1 core contract | Mandatory, first-class support |
+| Fabric WorldRenderEvents and supported HUD/Screen callbacks | Preserve documented timing, context, and cancellation semantics |
+| Other official Fabric rendering APIs | Audit and adapt with explicit tests |
+| Common legacy Minecraft submission/state APIs | Thin compatibility adapters for tested operations |
+| Direct OpenGL/LWJGL | Supported only through documented OPE extension points and external-state invalidation |
+| Competing renderer implementations | Incompatible; only one Fabric Renderer provider may be active |
+| Private renderer Mixins, vanilla framebuffer assumptions, arbitrary out-of-band GL | Unsupported or best-effort; may require mod-specific compatibility work |
+
+Full renderer replacements such as Sodium or Canvas cannot run alongside Panda3D because they compete for renderer ownership and the rendering pipeline. Shader systems such as Iris should be treated as a separate compatibility project, not assumed compatible merely because they are installed as a mod.
+
+Maintain a reproducible compatibility test pack. Candidate coverage includes Fabric Renderer API custom models (including connected-texture/model-loader cases such as Continuity), dynamic-light integration, custom entity models (such as Entity Model Features), HUD/screen callbacks, and a small test mod that exercises the approved direct-GL boundary. These are test candidates, not current compatibility claims.
+
+### 10.8 Compatibility invariants
+
+- One renderer owns world rendering and the active Fabric Renderer API v1 provider.
+- Fabric callbacks are invoked at most once per expected frame phase and preserve their documented order, timing, context, and cancellation semantics.
+- Third-party passes may run only at predefined OPE extension points; they cannot reorder or replace core passes.
+- Legacy adapters are deliberately narrow and testable.
+- External GL use invalidates Panda3D's state cache before Panda3D resumes.
+- Every supported integration is listed in a tested compatibility matrix; do not claim universal mod compatibility.
 
 ## 11. Performance and correctness gates
 
