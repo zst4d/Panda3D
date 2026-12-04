@@ -205,6 +205,17 @@ This should influence the scope of the first Forward+ prototype. If the vanilla 
 Reference:
 - [Minecraft 1.21.1 LightmapTextureManager Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/render/LightmapTextureManager.html)
 
+
+### 3.4 Pass scheduling: Ordered Pass Executor
+
+Panda3D selected a fixed **Ordered Pass Executor (OPE)** rather than a render graph. Render graphs are not exclusive to deferred rendering, and forward renderers can benefit from explicit resource-dependency graphs. However, Panda3D's current architecture has a known frame sequence and does not have a demonstrated need for graph compilation, topological scheduling, inferred resource hazards, or automatic transient-resource aliasing.
+
+OPE executes core passes in a deterministic order from frame setup through world rendering, post-processing, GUI, and presentation. Optional passes may be skipped when unnecessary. Third-party mods may register passes only at documented insertion points; they cannot replace, move, or reorder core passes. The initial ordering within an extension point is deterministic registration order.
+
+Resource lifetime remains owned by Panda3D's resource systems. Each pass documents its resource use and GL-state effects, while synchronization is explicit at producer/consumer boundaries through shared helpers as needed. OPE executes the fixed sequence but does not infer memory hazards or issue barriers based on a dependency graph.
+
+This is a complexity decision, not a claim that render graphs are unsuitable for Forward+. Reconsider a graph only if concrete requirements or profiling evidence show that OPE's explicit ordering and resource ownership have become insufficient.
+
 ## 4. AZDO research
 
 The GDC session "Approaching Zero Driver Overhead in OpenGL" (2014) is a useful foundational overview featuring speakers from AMD, Intel, and NVIDIA. It discusses techniques intended to reduce CPU and driver submission overhead.
@@ -244,3 +255,4 @@ References:
 5. Test a persistent upload ring against a correct fallback on more than one driver.
 6. Treat RenderSystem, GlStateManager, Window, Framebuffer, VertexBuffer, BufferRenderer, RenderLayer, WorldRenderer, DrawContext, and InGameHud as the initial 1.21.1 audit list—not as a final Mixin list.
 7. Preserve Fabric event and mod-facing semantics wherever the new renderer bypasses vanilla rendering paths.
+8. Define OPE's documented third-party extension points alongside the Fabric renderer/event compatibility contract; keep the core pass order fixed.
