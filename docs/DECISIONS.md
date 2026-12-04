@@ -118,3 +118,12 @@ All chunk meshing jobs and results carry a world-generation ID and a section/reb
 Workers are CPU-only. They do not issue GL calls or upload directly. Cancellation is best-effort; generation/revision validation is the correctness guarantee. Generation identifiers must not be reused in a way that could make stale work appear current. Shutdown stops scheduling, invalidates outstanding work, cancels queued jobs, quiesces running workers, and drains render-thread cleanup before context teardown.
 
 Reason: world transitions and rapid section rebuilds can leave obsolete jobs in flight. Generation tagging and stale-result rejection prevent old meshes from appearing in a new world or overwriting newer section results, while cooperative cancellation avoids wasting CPU without unsafe forced interruption.
+
+
+## D-031 — Bounded priority meshing worker pool (accepted)
+
+Use a bounded pool of long-lived CPU-only workers for chunk meshing. Do not create threads per section or per job. Schedule jobs through a bounded queue with explicit backpressure and priority ordering. Prioritize visible sections near the camera and urgent visible-section rebuilds, then nearby likely-visible work, then less relevant distant work. Apply priority aging or equivalent fairness so low-priority work cannot starve indefinitely.
+
+Coalesce superseded queued jobs for the same section where possible; invalidate/remove stale world generations and section revisions under D-030. When the queue is full, preserve high-value work and explicitly defer/reject/replace lower-priority jobs without permanently losing required visible rebuilds. Worker count is configurable and bounded, with a conservative default that accounts for render-thread and general game CPU load. Workers remain CPU-only; GPU uploads stay on the render thread.
+
+Reason: unbounded thread creation and queues create CPU contention, memory growth, and unpredictable frame times. A bounded, relevance-aware scheduler provides predictable resource use while keeping visible geometry responsive and distant work fair.
