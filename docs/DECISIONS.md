@@ -75,3 +75,10 @@ Panda3D will provide its own lightweight Dynamic Light API as the primary interf
 The native API owns light registration/update/removal semantics and feeds Panda3D's Clustered Forward+ pipeline. Adapters translate supported external light sources into Panda3D-owned light data. They must not expose or control internal cluster buffers or GPU layouts. Vanilla lightmap/block/sky semantics remain authoritative; dynamic lights are additive and do not cause chunk remeshing or vanilla light propagation. Dynamic shadows remain separate and optional.
 
 Reason: a small renderer-owned API keeps the core independent of third-party implementation details while targeted adapters cover selected existing ecosystems without an unbounded compatibility burden.
+
+
+## O-011 — Initial compatibility test matrix (accepted)
+
+Adopt the six-category compatibility test pack documented in the O-011 section of the roadmap: Fabric Renderer API v1/custom models (Continuity plus Camouflage or FramedBlocks; Better Grassify as an alternative), world-render events (MiniHUD; WorldEdit CUI additional), entity/block-entity rendering (EMF + ETF and a storage mod), GUI/custom fonts (REI and a separately evaluated font/UI test), dynamic-light adapters (LambDynamicLights and RyoamicLights in separate profiles), and best-effort legacy GL (Xaero's Minimap or VoxelMap plus Litematica).
+
+Tests must record exact versions/configurations, distinguish pass/fail/partial/unsupported, and exercise both GL 4.2 fallback and GL 4.3+ paths. Compatibility is scoped to tested versions, not implied for all releases. Dynamic-light adapters feed common CPU-side light data; SSBOs remain an internal 4.3+ upload path. The active depth convention is tested; reverse-Z is not presumed to be selected.
