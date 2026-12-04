@@ -25,6 +25,8 @@ This is a staged plan, not a promise that every item will be implemented exactly
 - [x] Define fixed core pass ordering and predefined third-party extension points; prohibit arbitrary core-pass reordering.
 - [x] Make Fabric Renderer API v1 mandatory and designate Panda3D as the active renderer provider.
 - [x] Pin Fabric API `0.116.18+1.21.1` as the development/test baseline; require explicit review and tests for upgrades.
+- [x] Choose Java 21 for the entire initial implementation; prohibit a project-owned JNI/native renderer core without measured justification.
+- [ ] Verify and pin exact Gradle, Fabric Loom, Loader, and JDK toolchain versions; finalize the runtime/test dependency allowlist.
 - [x] Define Fabric event, legacy API, and controlled direct-GL compatibility tiers.
 - [x] Keep Minecraft's text/font semantics and replace Panda3D's glyph-atlas GPU storage and draw path.
 - [ ] Audit the exact pinned Renderer API v1 surface, Indigo exclusion/initialization, event contexts, representative mod compatibility, and the 1.21.1 glyph upload seam.
@@ -36,8 +38,8 @@ This is a staged plan, not a promise that every item will be implemented exactly
 
 **Goal:** Establish a minimal, reliable mod shell without replacing visible rendering yet.
 
-- Pin Minecraft 1.21.1, Fabric Loader, Fabric API `0.116.18+1.21.1`, Yarn mappings, Java toolchain, and LWJGL assumptions.
-- Create the minimal mod entry point and client-only initialization.
+- Pin Minecraft 1.21.1, Fabric Loader, Fabric API `0.116.18+1.21.1`, Yarn mappings, Java 21 toolchain, Gradle Wrapper, Fabric Loom, and LWJGL assumptions.
+- Create the minimal Java 21 mod entry point and client-only initialization.
 - Add startup diagnostics for GL vendor, renderer, version, extensions, relevant limits, and current framebuffer size.
 - Add safe failure handling when required capabilities are absent.
 - Add CI for compile, remap, and basic tests.
