@@ -71,3 +71,8 @@ The initial compatibility matrix covers Fabric Renderer API v1/custom models, wo
 ## Resource ownership and lifecycle
 
 Panda3D uses four explicit resource scopes: Context, Renderer, World, and Reload. Each resource has one authoritative owner and one cleanup path. See D-027 in docs/DECISIONS.md and the lifecycle audit in docs/DESIGN.md.
+
+
+## Transactional resource reloads
+
+Resource reloads are transactional: build and validate a complete replacement generation in isolation, publish it atomically at a safe frame boundary, and retain the old generation until its last GPU use completes. On failure, discard the candidate, keep the old generation active, and report the error. See D-028.
