@@ -91,3 +91,12 @@ Panda3D will organize resource lifetimes into four explicit scopes: Context, Ren
 Every resource has one authoritative owner and one cleanup path. A resource manager tracks scope, dependencies, and cleanup order without becoming a monolithic subsystem owner. GL creation, mutation, and destruction stay on the context-owning render thread; worker threads remain CPU-only. Panda3D never owns or destroys Minecraft's GLFW window and never terminates GLFW. Shutdown must quiesce workers and release context-dependent resources before Minecraft destroys the context. Failed initialization/reload must unwind safely without exposing partially built resources.
 
 Reason: explicit lifetimes prevent world transitions, resource reloads, and shutdown from accidentally invalidating shared resources or reusing GPU memory still in flight.
+
+
+## D-028 — Transactional resource reloads (accepted)
+
+Resource reloads are all-or-nothing. Panda3D builds and validates a complete candidate generation in isolation without mutating the currently published generation. On success, the candidate is atomically published at a safe render-thread frame boundary, so OPE uses one coherent generation for a whole frame. The previous generation is retained until all GPU work that could reference it has completed, then destroyed through its owning scope.
+
+On any candidate build or validation failure, discard the candidate safely, keep the old working generation active, and report a useful diagnostic. A failed reload must not disable Panda3D or force a vanilla renderer fallback while the old generation remains valid. Required-resource failures abort the transaction; optional-resource fallbacks must be explicit.
+
+Reason: incremental mutation can leave the renderer with mixed-generation resources or destroy assets still in use by the GPU. Transactional publication preserves a known-good renderer state.
