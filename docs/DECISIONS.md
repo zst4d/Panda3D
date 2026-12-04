@@ -19,6 +19,7 @@ This file is the authoritative summary of confirmed project choices and decision
 | D-011 | Use clustered Forward+ | Accepted | GPU-driven cluster/light-list work targets lower CPU overhead; it does not eliminate CPU work |
 | D-012 | Preserve Minecraft's Window lifecycle and hook GLFW context creation | Accepted | Mixin the existing glfwCreateWindow call site; do not create a second window |
 | D-013 | Use high-level world/GUI interception with a thin legacy compatibility shim | Accepted | Fast paths at LevelRenderer and Yarn 1.21.1 DrawContext; adapt BufferBuilder/RenderSystem where feasible |
+| D-014 | Use an Ordered Pass Executor (OPE), not a render graph | Accepted | Fixed deterministic core order, predefined mod extension points, no arbitrary reordering; OPE owns Panda3D's frame through presentation |
 
 ## Remaining open decisions
 
@@ -27,9 +28,12 @@ This file is the authoritative summary of confirmed project choices and decision
 | O-005 | Exact Fabric renderer compatibility contract | Identify relevant Fabric Renderer API contracts, event re-dispatch, adapters, and unsupported paths | Preserve semantic events where possible; do not treat WorldRenderEvents as a complete backend interface |
 | O-006 | GUI text path | Keep Minecraft text layout/glyph data and replace GPU drawing, or replace more of the glyph raster/upload path | Start by separating text layout/content from glyph GPU storage and drawing |
 | O-007 | Language and build/dependency policy | Confirm implementation language and permitted dependencies | Use Minecraft's bundled LWJGL/GLFW/OpenGL bindings where practical; avoid native dependency bloat |
-| O-008 | Render graph and pass scheduler | Explicit render graph vs simpler ordered pass executor | Keep the initial implementation small; introduce a graph when resource lifetime/dependencies justify it |
 | O-009 | Chunk geometry ownership | Keep Minecraft's CPU mesh generation and replace upload/draw first, or replace more of chunk build submission | Preserve vanilla mesh semantics initially; measure rebuild and upload costs before redesigning them |
 | O-010 | Vanilla lighting and modded dynamic lights | Preserve lightmap-only path, optional dynamic lights, or a broader lighting extension interface | Preserve 1.21.1's sky/block lightmap exactly; clustered lists serve actual dynamic lights, not as a substitute for the lightmap |
+
+## Resolved question history
+
+- **O-008 — Render graph and pass scheduler:** Resolved as **D-014**. Panda3D uses a fixed, deterministic Ordered Pass Executor for the complete renderer frame. Third-party passes are allowed only at predefined extension points; core passes cannot be reordered or replaced. Resource lifetime remains with resource-management systems, and synchronization stays explicit rather than inferred by a render graph.
 
 ## Decision rules
 
