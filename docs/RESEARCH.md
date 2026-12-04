@@ -418,3 +418,8 @@ The selected model is generation-based and transactional. Research/implementatio
 ## D-029 — Deferred GPU retirement and synchronization
 
 The selected design is a fence-guarded deferred GPU resource retirement queue. Validate sync-object behavior against the actual OpenGL 4.2 minimum context and supported LWJGL bindings. Determine safe fence placement relative to Panda3D's OPE submissions and arena reuse. Prefer shared fences for retirement batches to avoid sync-object proliferation. Normal-frame polling must be non-blocking. Research and test shutdown drain behavior while Minecraft's context is current, plus the separate behavior when context loss prevents GL cleanup.
+
+
+## D-030 — Meshing worker generation and cancellation model
+
+Implement world-generation IDs plus per-section rebuild revisions. Audit Minecraft 1.21.1 world/chunk/model data access for thread safety before deciding which inputs must be snapshotted or marshalled to workers. Identify safe cooperative cancellation boundaries in the custom SectionRenderDispatcher/meshing pipeline. Validate results both when workers publish and immediately before render-thread upload. Test world replacement during meshing, stale completion after newer rebuild, queue cancellation, and orderly shutdown. Cancellation must remain best-effort; stale-result validation is mandatory.
