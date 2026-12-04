@@ -151,3 +151,14 @@ The allocator must handle variable sizes, alignment, fragmentation, free-range c
 All GL allocation/upload/destruction stays on the context-owning render thread. Provide a correct GL 4.2 path; persistent mapping is optional and capability-gated. Arena storage is independent of MDI availability: use MDI on capable contexts and a correct non-MDI 4.2 submission fallback.
 
 Reason: suballocation reduces per-section GL object overhead and supports efficient batched upload/submission while preserving independent section rebuilds and safe GPU lifetimes. Allocator complexity and growth policy remain benchmark-driven.
+
+
+## D-034 — Panda3D packed 20-byte chunk vertex format (accepted)
+
+Panda3D will use an explicitly packed chunk vertex format with an exact stride of **20 bytes per vertex: five 32-bit unsigned words (5 × uint32)**. This is the canonical GPU-facing representation across CPU mesh output, upload batching, suballocated vertex arenas, GL vertex input, and shader decoding. Do not use a larger vanilla vertex structure as the renderer's GPU storage format by default.
+
+The five words form a documented, versioned bitfield schema. Before implementation, specify each field's bit range, signedness, quantization, precision/error bounds, valid ranges, reserved bits, byte order, GL attribute interpretation, and shader unpacking. Preserve required Minecraft/Fabric semantics for position, UV, block/sky light, color/tint, normals, and material/render distinctions. Do not silently omit semantics or change bit assignments. If the full required data cannot fit at acceptable precision in 160 bits, stop and bring measured evidence back for an explicit format decision rather than quietly expanding or corrupting the layout.
+
+Use explicit CPU pack/unpack routines and matching GL attribute declarations and GLSL decode logic; avoid implicit struct-layout assumptions. Add boundary/round-trip and GPU interpretation tests, including GL 4.2. Benchmark decode cost and memory/bandwidth behavior. The 20-byte stride is accepted; exact field bit allocation remains a required specification task before implementation.
+
+Reason: a fixed compact format reduces vertex bandwidth and arena footprint while giving Panda3D consistent ownership of the CPU-to-GPU mesh contract. Explicit versioning and tests prevent packing, VAO, and shader layouts from diverging.
