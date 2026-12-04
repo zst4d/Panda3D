@@ -403,3 +403,8 @@ The native API should expose source lifecycle and lighting parameters, not inter
 ## O-011 — Compatibility test pack
 
 The initial validation matrix is maintained in the O-011 section of ROADMAP.md. It is organized by renderer boundary rather than by popularity: Fabric Renderer API v1/custom models; world-render events; entity and block-entity rendering; GUI/custom fonts; dynamic-light adapters; and best-effort legacy OpenGL integrations. Test exact pinned versions and configurations, isolate LambDynamicLights and RyoamicLights in separate profiles, and run GL 4.2 and 4.3+ paths independently. Keep ModernUI/Smooth Font and WorldEdit CUI as optional probes where version compatibility requires it. Do not treat reverse-Z as a decided renderer feature. Dynamic-light adapters must target Panda3D's CPU-side light API, never SSBO internals.
+
+
+## D-027 — Resource lifetime model
+
+The selected ownership model has four scopes: Context, Renderer, World, and Reload. See DESIGN.md for the full ownership table and invariants. The important research/implementation questions are exact Fabric/Minecraft 1.21.1 lifecycle hook timing, the thread on which the GL context is current, resource reload commit boundaries, and the synchronization guarantees available for retiring GPU allocations. Do not assume that a callback named for shutdown or reload runs with the GL context current; verify its actual call path and thread before placing GL cleanup there. Panda3D must leave GLFW window and global GLFW lifecycle ownership with Minecraft.
