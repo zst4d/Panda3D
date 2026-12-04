@@ -313,3 +313,32 @@ References:
 - [Fabric API 0.116.18+1.21.1 artifact directory](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.18+1.21.1/)
 - [Official Fabric API release entry](https://github.com/FabricMC/fabric-api/releases/tag/0.116.18%2B1.21.1)
 - [Fabric API 0.116.18+1.21.1 on Modrinth](https://modrinth.com/mod/fabric-api/version/5SwzqWUu)
+
+
+### 7.6 Minecraft text and glyph pipeline (Yarn 1.21.1+build.3)
+
+The mapped 1.21.1 client API has a useful division between font semantics and GPU-facing glyph objects:
+
+- FontManager is a ResourceReloader; it loads font providers, stores per-font FontStorage instances, and exposes text-renderer creation.
+- TextRenderer manages text drawing and exposes width, trim, wrap, mirror, and right-to-left behavior. Its draw methods consume VertexConsumerProvider; its internal glyph path uses GlyphRenderer/VertexConsumer.
+- TextHandler provides width retrieval, style lookup, trimming, cursor/word helpers, and line wrapping.
+- FontStorage owns available font providers, glyph and glyph-renderer caches, and a list of GlyphAtlasTexture instances. It exposes cached glyph and glyph-renderer lookup.
+- Glyph exposes advance and baking into a GlyphRenderer.
+- RenderableGlyph exposes width, height, oversampling, color information, bounds/ascent, and upload(x, y).
+- GlyphAtlasTexture extends AbstractTexture, implements DynamicTexture, and provides getGlyphRenderer(RenderableGlyph). It owns atlas allocation state and is therefore a key point to audit when redirecting GPU storage.
+- GlyphRenderer stores UV/geometry bounds and emits glyph geometry to a VertexConsumer. TextRenderLayerSet describes normal, see-through, and polygon-offset render layers.
+
+This supports the selected design split: keep font definitions/provider loading, glyph lookup/metrics, text measurement/wrapping/ordered-text semantics, and Minecraft's rasterizer behavior; replace glyph-atlas GPU ownership/uploads and route final glyph geometry into Panda3D's 2D pipeline.
+
+Important implementation caution: FontStorage currently retains GlyphAtlasTexture objects and glyph-renderer caches. Replacing GPU atlas ownership may require a focused adapter around FontStorage/GlyphAtlasTexture and the RenderableGlyph.upload call path. Do not claim that a simple TextRenderer draw hook alone replaces glyph texture storage. Trace the implementation in the pinned Minecraft jar before finalizing Mixin targets. Keep all GL resource creation and upload on the context-owning render thread, including resource-reload transitions.
+
+References:
+- [TextRenderer Javadoc — Yarn 1.21.1+build.3](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/TextRenderer.html)
+- [TextHandler Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/TextHandler.html)
+- [FontManager Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/FontManager.html)
+- [FontStorage Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/FontStorage.html)
+- [Glyph Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/Glyph.html)
+- [RenderableGlyph Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/RenderableGlyph.html)
+- [GlyphAtlasTexture Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/GlyphAtlasTexture.html)
+- [GlyphRenderer Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/GlyphRenderer.html)
+- [TextRenderLayerSet Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/TextRenderLayerSet.html)
