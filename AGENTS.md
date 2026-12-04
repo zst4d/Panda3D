@@ -69,3 +69,5 @@ When a decision changes:
 - Add source links and version labels to new research claims in docs/RESEARCH.md.
 
 Never mark a planned subsystem as implemented unless code and tests demonstrate it.
+undefined
+- Panda3D owns chunk mesh building: audit and replace the 1.21.1 SectionRenderDispatcher/meshing-worker pipeline; produce compact mesh data for GPU vertex arenas, keep worker threads CPU-only, reject stale tasks, fence-protect arena reuse, and preserve a correct GL 4.2 non-MDI fallback.
