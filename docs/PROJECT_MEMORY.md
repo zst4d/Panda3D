@@ -162,3 +162,8 @@ Use generation-tagged chunk meshing jobs with cooperative cancellation and stale
 ## Confirmed meshing scheduler decision (D-031)
 
 Use a bounded pool of long-lived CPU-only meshing workers with a bounded priority queue. Never create threads per section/job. Prioritize visible near-camera sections and urgent visible rebuilds, then nearby likely-visible work, then distant work. Add priority aging/fairness so low-priority jobs eventually progress. Apply queue backpressure and coalesce superseded pending jobs per section where possible. Remove stale world generations/section revisions using D-030. Queue saturation must not permanently lose required visible rebuilds. Worker count is configurable and bounded with a conservative default accounting for render-thread/game CPU load. Workers never upload or issue GL calls; GPU uploads remain on the render thread.
+
+
+## Confirmed batched asynchronous upload decision (D-032)
+
+Separate CPU meshing from GPU upload. Completed meshes enter a bounded, priority-aware upload queue; CPU workers never issue GL calls or allocate GPU ranges. The render thread revalidates world-generation and section-revision tags, then drains compatible uploads in batches under configurable per-frame byte/time budgets. Bound queue items and retained CPU bytes, apply backpressure and per-section coalescing, prioritize urgent visible work, and preserve fairness. Keep a correct GL 4.2 upload path; persistent mapping is optional and capability-gated. Upload submission is not GPU completion: D-029 fences protect arena reuse until final GPU use completes. Instrument queue/batch/upload latency and frame-time percentiles. This is an accepted design, not an implemented feature.
