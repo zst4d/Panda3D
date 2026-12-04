@@ -109,3 +109,12 @@ Panda3D will use a deferred GPU resource retirement queue for GPU allocations wh
 Batch multiple retirements behind shared submission/frame fences where practical; do not create one fence per resource by default. A timeout is simply not-ready. Failed fence creation or wait status must be reported and must never be treated as permission to free the resource. Shutdown quiesces workers and submissions, completes/drains pending GPU work while the context is valid, then releases queued resources. Context loss requires a separate teardown path and must not issue GL calls against an invalid context.
 
 Reason: CPU-side lifetime does not imply GPU completion. Fence-guarded retirement prevents use-after-free and unsafe arena reuse without introducing avoidable stalls into normal frames.
+
+
+## D-030 — Generation-tagged meshing jobs with cooperative cancellation (accepted)
+
+All chunk meshing jobs and results carry a world-generation ID and a section/rebuild revision. World unload/replacement invalidates the prior generation. Queued obsolete jobs are cancelled where possible; running workers cooperatively check cancellation at safe boundaries. Completed results are validated before upload-queue insertion and again on the render thread immediately before GPU upload/publication. Stale results are discarded and their CPU-side data released; they must never allocate or modify GPU resources.
+
+Workers are CPU-only. They do not issue GL calls or upload directly. Cancellation is best-effort; generation/revision validation is the correctness guarantee. Generation identifiers must not be reused in a way that could make stale work appear current. Shutdown stops scheduling, invalidates outstanding work, cancels queued jobs, quiesces running workers, and drains render-thread cleanup before context teardown.
+
+Reason: world transitions and rapid section rebuilds can leave obsolete jobs in flight. Generation tagging and stale-result rejection prevent old meshes from appearing in a new world or overwriting newer section results, while cooperative cancellation avoids wasting CPU without unsafe forced interruption.
