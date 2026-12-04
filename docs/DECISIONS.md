@@ -25,12 +25,16 @@ This file is the authoritative summary of confirmed project choices and decision
 | D-017 | Pin Fabric API 0.116.18+1.21.1 as the development baseline | Accepted | Latest stable release published for Minecraft 1.21.1 as of 2026-12-04; no automatic updates, only deliberate reviewed upgrades |
 | D-018 | Keep Minecraft text semantics; replace glyph GPU storage and drawing | Accepted | Retain FontManager/TextRenderer/TextHandler/font-provider behavior; Panda3D owns glyph atlas GPU storage/uploads and routes glyph geometry through its 2D pipeline |
 | D-019 | Implement Panda3D entirely in Java 21 initially | Accepted | No project-owned JNI bridge or C/C++/Rust renderer core; use Minecraft's existing JVM and bundled LWJGL bindings; revisit native code only with measured evidence |
+| D-020 | Pin JDK 21, Fabric Loom 1.17.21, and Gradle 9.9.3 | Accepted | Loom 1.17 line is Java-21-built; use the remapping plugin ID and verify the Loom/Gradle pair in first CI build |
+| D-021 | Pin Fabric Loader 0.20.1 for development/testing | Accepted | Development baseline only; minimum loader version advertised to players is a separate tested compatibility decision |
+| D-022 | Use one Gradle project and Groovy DSL initially | Accepted | Keep versions in gradle.properties/build.gradle; no version catalog, buildSrc, composite build, or multi-project setup until justified |
+| D-023 | Keep production dependencies minimal and reuse Minecraft/Fabric libraries | Accepted | No duplicate LWJGL/GLFW/JOML/Mixin/native dependencies; no extra runtime framework; test libraries are test-only and added when needed |
+| D-024 | Use a verified binary Gradle Wrapper and minimal CI artifacts | Accepted | Commit wrapper, use Gradle 9.9.3-bin with distribution SHA-256, Temurin 21 in CI, and publish only the remapped mod JAR |
 
 ## Remaining open decisions
 
 | ID | Question | Options / evidence needed | Current guidance |
 |---|---|---|---|
-| O-007 | Build-tool versions and detailed dependency policy | Verify exact Gradle/Loom/Loader/JDK compatibility and inventory permitted runtime/test dependencies | Gradle + Fabric Loom, Gradle Wrapper, one project initially, minimal runtime dependencies, and reuse of Minecraft's bundled libraries; pin every version |
 | O-009 | Chunk geometry ownership | Keep Minecraft's CPU mesh generation and replace upload/draw first, or replace more of chunk build submission | Preserve vanilla mesh semantics initially; measure rebuild and upload costs before redesigning them |
 | O-010 | Vanilla lighting and modded dynamic lights | Preserve lightmap-only path, optional dynamic lights, or a broader lighting extension interface | Preserve 1.21.1's sky/block lightmap exactly; clustered lists serve actual dynamic lights, not as a substitute for the lightmap |
 | O-011 | Compatibility test pack and exact API/event audit | Verify the pinned Renderer API v1 initialization, Indigo exclusion, event contexts, and representative mods | Build reproducible tests for API models, callbacks, legacy submission, and the approved direct-GL boundary |
@@ -40,7 +44,7 @@ This file is the authoritative summary of confirmed project choices and decision
 - **O-008 — Render graph and pass scheduler:** Resolved as **D-014**. Panda3D uses a fixed, deterministic Ordered Pass Executor for the complete renderer frame. Third-party passes are allowed only at predefined extension points; core passes cannot be reordered or replaced. Resource lifetime remains with resource-management systems, and synchronization stays explicit rather than inferred by a render graph.
 - **O-005 — Fabric renderer compatibility contract:** Resolved as **D-015 and D-016**. Fabric Renderer API v1 is mandatory and Panda3D is the sole active provider. Documented Fabric event semantics are preserved; common legacy APIs receive targeted adapters; raw OpenGL is supported only at documented OPE extension points. Exact API/event verification and the compatibility test pack remain tracked in O-011.
 - **O-006 — GUI text path:** Resolved as **D-018**. Keep Minecraft font providers, text measurement/layout, ordered-text/style behavior, glyph metrics and rasterizer semantics; Panda3D replaces GPU atlas ownership/uploads and glyph drawing. Audit the exact FontStorage/GlyphAtlasTexture/RenderableGlyph upload path before selecting Mixin targets.
-- **O-007 — Language and build/dependency policy:** Language resolved as **D-019**: Java 21 only for the initial renderer, without a project-owned JNI/native renderer core. Remaining work is to verify and pin exact Gradle, Loom, Loader, and JDK toolchain versions and finalize the small runtime/test dependency allowlist.
+- **O-007 — Language and build/dependency policy:** Resolved as **D-019 through D-024**. Java 21 only; Fabric Loom 1.17.21 with Gradle 9.9.3 and JDK 21; Fabric Loader 0.20.1 development baseline; one Groovy Gradle project; minimal runtime dependencies reusing Minecraft/Fabric's bundled libraries; verified binary Wrapper and small CI artifacts. The exact Loom/Gradle pair must pass the first clean CI build before the build foundation is considered operational.
 
 ## Decision rules
 
