@@ -103,18 +103,18 @@ The selected direction is a **hybrid Clustered Forward+ pipeline**. Clustered li
 
 The broad intent is to retain forward shading where it is useful while adding spatial light assignment and specialized passes. This is not a commitment to render every Minecraft object through one monolithic pass.
 
-A candidate frame structure is:
+The initial logical frame structure is:
 
 1. Collect frame and camera inputs from Minecraft.
 2. Prepare visibility and renderable geometry.
-3. Build the depth information needed by the clustered-light assignment strategy. Prefer reusing depth already produced by a required pass; introduce a dedicated depth prepass only when the chosen cluster construction or measured performance requires it.
-4. Build clustered light lists, preferably with GPU compute + SSBOs on OpenGL 4.3+.
-5. Forward shading for opaque world geometry.
-6. Separate handling for cutout and translucent materials, with correct ordering and blending.
-7. Entity, block-entity, particle, weather, sky, and special-effect passes as appropriate to their material/depth requirements.
+3. Render required shadow maps.
+4. Build the depth information needed by the clustered-light assignment strategy. Prefer reusing depth already produced by a required pass; introduce a dedicated depth prepass only when the chosen cluster construction or measured performance requires it.
+5. Build clustered light lists, preferably with GPU compute + SSBOs on OpenGL 4.3+.
+6. Forward shading for opaque and cutout world geometry.
+7. Render translucent materials, entities, block entities, particles, weather, sky, and special effects in the appropriate order for their material/depth requirements.
 8. Post-processing and composition.
 9. Dedicated 2D GUI/HUD rendering.
-10. Present through GLFW.
+10. Present through the existing GLFW-backed Window adapter.
 
 Panda3D will execute the frame through an **Ordered Pass Executor (OPE)**. The core pass sequence is explicit and deterministic. Optional passes may be skipped when their outputs are not needed, but extensions cannot reorder or replace core passes. The sequence may evolve through an explicit design decision backed by correctness and profiling evidence; it is not dynamically compiled or reordered as a render graph.
 
