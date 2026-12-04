@@ -63,6 +63,7 @@ This is a proposed logical layout. Exact Java packages and classes should remain
 | Resources | Buffers, textures, samplers, shaders/programs, framebuffers, lifetime management |
 | Memory | Upload arenas, ring allocation, fences, staging and fallback upload strategies |
 | Submission | Render queues, material/pipeline grouping, batches and draw commands |
+| Scheduler | Deterministic ordered pass execution and bounded third-party extension points |
 | World | Scene inputs, chunks, entities, block entities, particles, visibility and render passes |
 | Lighting | Existing Minecraft lightmap integration plus optional Forward+ light-list construction |
 | GUI | Dedicated 2D draw path, textured/solid quads, glyphs, clipping, layers and composition |
@@ -115,7 +116,7 @@ A candidate frame structure is:
 9. Dedicated 2D GUI/HUD rendering.
 10. Present through GLFW.
 
-This is a starting hypothesis for pass organization, not a frozen pass graph. Some passes may be merged or reordered after correctness and profiling work.
+Panda3D will execute the frame through an **Ordered Pass Executor (OPE)**. The core pass sequence is explicit and deterministic. Optional passes may be skipped when their outputs are not needed, but extensions cannot reorder or replace core passes. The sequence may evolve through an explicit design decision backed by correctness and profiling evidence; it is not dynamically compiled or reordered as a render graph.
 
 ### Clustered Forward+ (selected)
 
@@ -238,3 +239,60 @@ Average FPS alone is insufficient. Record at least:
 Compare Panda3D with vanilla 1.21.1 under the same world, camera path, render distance, settings, resolution, Java runtime, driver, and mod set. Test cold start/resource reload as well as steady-state play.
 
 Correctness gates include window lifecycle, resize/HiDPI, fullscreen, focus/input, resource reload, transparency, GUI clipping/text, chunk rebuilds, entity/block-entity rendering, and clean shutdown.
+
+
+## 12. Ordered Pass Executor and extension contract
+
+Panda3D uses a **simple Ordered Pass Executor (OPE)** rather than a render graph. This is a deliberate complexity choice for the current architecture: Panda3D has selected a forward-rendering pipeline with a known frame sequence and does not need a graph compiler or automatic dependency scheduler to address a demonstrated bottleneck.
+
+A render graph is not limited to deferred renderers; forward renderers can use one too. The decision is not based on a claim that graphs only solve deferred-rendering problems. OPE is selected because a deterministic sequence, explicit resource ownership, and a small set of controlled extension points are sufficient for the current project.
+
+### Scheduler ownership
+
+OPE controls the ordered Panda3D frame from frame setup and scene preparation through world rendering, post-processing/composition, GUI rendering, and the final presentation stage. Minecraft's existing Window adapter continues to own the GLFW window lifecycle and performs the actual buffer swap when invoked by the presentation stage. OPE does not create or own a second window or context.
+
+The scheduler should remain small:
+
+- Execute the configured core passes in a fixed, documented order.
+- Skip explicitly optional passes when their prerequisites or outputs are not needed.
+- Provide a frame context containing the frame's camera/scene inputs and access to renderer services.
+- Expose pass-level CPU/GPU diagnostics and useful failure context.
+- Keep resource creation, allocation, lifetime, and disposal in the dedicated resource systems.
+
+A pass may have documented resource inputs, outputs, and GL-state effects for review and debugging. OPE does not build a dependency graph, topologically sort passes, infer hazards, compile a graph, or automatically alias transient resources.
+
+### Core pass order
+
+The initial logical order is:
+
+1. Frame setup and frame-state reset.
+2. Scene preparation: visibility, render queues, and draw data.
+3. Required shadow passes.
+4. Clustered-light assignment/build.
+5. Opaque and cutout world rendering.
+6. Translucency and applicable effects.
+7. Post-processing and composition.
+8. Dedicated 2D GUI/HUD rendering.
+9. Presentation through the existing Window adapter.
+
+This order is a starting contract, not a claim that every stage must execute on every frame. The world-specific work inside a stage may be split into additional core passes as needed, but the relative order remains explicit. In particular, the first clustered implementation should not add a depth-only geometry submission by default; depth acquisition and cluster construction must follow the selected algorithm and measured workload.
+
+### Third-party extension passes
+
+Third-party mods may register rendering work only at documented OPE extension points. Core passes remain owned by Panda3D and cannot be replaced, moved, or arbitrarily reordered by extensions.
+
+- Extension points are predefined by Panda3D at semantically useful frame stages.
+- Extensions execute in a deterministic order within each extension point (initially, registration order).
+- Extensions receive a constrained render context and documented resource/state access.
+- Extensions must declare or document the resources and GL state they touch, and must restore or invalidate external GL state as required by the compatibility contract.
+- Extensions cannot insert a pass at an arbitrary location or change the relative order of core passes.
+
+The exact extension-point list and public Fabric-facing registration API remain part of the detailed compatibility contract. Do not expose unrestricted scheduler internals as the initial plugin API.
+
+### Compatibility and synchronization boundaries
+
+The legacy BufferBuilder / RenderSystem compatibility shim remains separate from OPE's third-party pass-registration API. The shim translates common legacy draw/state operations where feasible; it does not grant arbitrary control over the core pass sequence.
+
+OpenGL synchronization remains explicit. The pass that produces data is responsible for ensuring the correct visibility before a later pass consumes it, using a small shared synchronization helper where appropriate. OPE executes passes in the defined order but does not infer memory hazards from resource declarations. Any required memory-barrier bits must match the actual producer/consumer access types.
+
+Do not add a full render graph, automatic pass reordering, dependency compiler, or transient-resource aliasing as speculative infrastructure. Reconsider those features only if real renderer requirements or profiling evidence show that the fixed OPE contract is no longer sufficient.
