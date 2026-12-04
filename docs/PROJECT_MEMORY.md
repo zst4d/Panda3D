@@ -137,3 +137,8 @@ Preserve vanilla sky/block lightmap semantics. Panda3D owns a lightweight Dynami
 ## O-011 compatibility matrix
 
 Initial validation covers: (1) Continuity + Camouflage or FramedBlocks (Better Grassify alternative) for Fabric Renderer API v1/custom models; (2) MiniHUD, with WorldEdit CUI as an extra, for world render events and overlays; (3) EMF + ETF and Storage Drawers or Tom's Simple Storage for entity/block-entity rendering; (4) REI plus a separately evaluated ModernUI or custom TTF/Smooth Font profile for GUI and glyph atlas; (5) LambDynamicLights and RyoamicLights in separate adapter profiles; (6) Xaero's Minimap or VoxelMap plus Litematica for best-effort legacy GL. Pin exact tested versions, record pass/fail/partial/unsupported, and test GL 4.2 and 4.3+ paths independently. Adapters feed common CPU-side light data; SSBOs are not part of the adapter contract. Reverse-Z is not assumed.
+
+
+## Confirmed lifecycle decision (D-027)
+
+Panda3D uses four resource scopes: Context, Renderer, World, and Reload. Each resource has one authoritative owner and one cleanup path. The resource manager tracks scope/dependencies/cleanup order without becoming a monolithic owner. GL creation and destruction stay on the context-owning render thread; workers are CPU-only. Panda3D never destroys Minecraft's GLFW window or calls glfwTerminate. Reload uses isolated staging and atomic publication; failed reload retains old resources. World transitions invalidate pending work and retire world resources only after safe GPU completion. Shutdown is idempotent, quiesces workers, and releases GL resources before Minecraft tears down the context. Full invariants and audit checklist are in DESIGN.md and ROADMAP.md.
