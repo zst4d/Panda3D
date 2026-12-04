@@ -398,3 +398,8 @@ The migration should retain a vanilla diagnostic fallback until tests cover chun
 Panda3D's selected policy is a renderer-owned lightweight Dynamic Light API, with dedicated adapters for LambDynamicLights and RyoamicLights. This is intentionally a narrow compatibility target, not a promise to support every legacy dynamic-light mod. Before adapter implementation, pin and inspect the exact supported mod versions and their public integration surfaces. Keep those integrations isolated from the renderer core.
 
 The native API should expose source lifecycle and lighting parameters, not internal GPU buffers or cluster layout. Adapters translate external light sources into Panda3D-owned CPU-side light data. Vanilla lightmap and world-light propagation remain intact; dynamic illumination is additive and does not cause chunk remeshing. Dynamic shadows are separate and optional. Define correct cleanup for removed sources, entity despawns, world unloads, and dimension changes.
+
+
+## O-011 — Compatibility test pack
+
+The initial validation matrix is maintained in the O-011 section of ROADMAP.md. It is organized by renderer boundary rather than by popularity: Fabric Renderer API v1/custom models; world-render events; entity and block-entity rendering; GUI/custom fonts; dynamic-light adapters; and best-effort legacy OpenGL integrations. Test exact pinned versions and configurations, isolate LambDynamicLights and RyoamicLights in separate profiles, and run GL 4.2 and 4.3+ paths independently. Keep ModernUI/Smooth Font and WorldEdit CUI as optional probes where version compatibility requires it. Do not treat reverse-Z as a decided renderer feature. Dynamic-light adapters must target Panda3D's CPU-side light API, never SSBO internals.
