@@ -81,3 +81,8 @@ Resource reloads are transactional: build and validate a complete replacement ge
 ## Deferred GPU resource retirement
 
 Panda3D uses a fence-guarded deferred GPU resource retirement queue. Retired resources are no longer assigned new work, but are destroyed or recycled only after a GPU fence covering their final use signals. Normal rendering must not block waiting for retirement. See D-029.
+
+
+## Generation-tagged meshing jobs
+
+Chunk meshing jobs carry a world-generation ID, use cooperative cancellation, and have stale results rejected before upload or publication. Workers perform CPU-only work; GPU uploads remain on the context-owning render thread. See D-030.
