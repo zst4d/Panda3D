@@ -589,3 +589,33 @@ Use the following six test categories as Panda3D's initial mod-compatibility val
 - Test the OpenGL 4.2 fallback separately from the 4.3+ feature path. Do not infer 4.2 support from a 4.3+ run.
 - Mark each case as pass, fail, partial, or unsupported, with exact versions and known limitations.
 - Legacy direct-GL integrations remain best-effort. Validate that state is re-established after external rendering; do not require expensive full GL-state snapshots around every callback.
+
+
+## Lifecycle and resource ownership audit — D-027
+
+Panda3D uses four explicit resource scopes. The resource manager tracks ownership and cleanup, but does not become a monolithic owner of every subsystem.
+
+| Scope | Owns | Lifetime and cleanup |
+| --- | --- | --- |
+| Context | Detected GL capabilities, context-bound state cache, debug callback, context-specific function availability | Created only after Minecraft has created its OpenGL context; released before that context is destroyed. |
+| Renderer | Shared shader programs, renderer-wide buffers, pipeline objects, shared GPU arenas and other context-dependent renderer infrastructure | Created during Panda3D initialization; survives world changes; destroyed during renderer shutdown while the context is still valid. |
+| World | Chunk mesh allocations, world-specific visibility/lighting data, world-scoped GPU and CPU structures | Created when a world is attached; invalidated and released on world/dimension transition or unload, with GPU completion respected. |
+| Reload | Replacement textures, shader variants, font atlases, model/material resources and other reload-generated assets | Temporary staging scope. Build replacements without exposing partial state, atomically commit at a safe render-thread boundary, then retire old resources after their last GPU use completes. |
+
+### Ownership invariants
+
+1. Every resource has exactly one authoritative owner and one defined destruction path. Borrowers may reference resources but may not independently destroy them.
+2. The manager records scope, dependencies, and cleanup ordering; subsystem-specific code remains responsible for resource creation and domain behavior.
+3. All OpenGL resource creation, mutation, and destruction occurs on the thread owning the active context. Worker threads produce CPU-side data only.
+4. Panda3D does not create, destroy, replace, or own Minecraft's GLFW window, and does not call glfwTerminate.
+5. Context-scoped resources are destroyed before context teardown. Renderer shutdown must finish while Minecraft's context is current.
+6. World transitions invalidate pending mesh jobs and stale world handles before releasing world resources. GPU allocations are not recycled until their last submitted use has completed.
+7. Reload staging is isolated from live resources. On success, publish the new generation atomically; on failure, retain the old generation. Retire old GPU objects only after safe completion.
+8. Shutdown is idempotent. Stop accepting work, cancel/invalidate pending tasks, join or otherwise safely quiesce workers, drain required render-thread cleanup, destroy renderer/context resources in dependency order, then allow Minecraft to tear down its context/window.
+9. Cleanup must be safe when initialization fails partway through. Each successfully created resource must be registered immediately with its owner so partial initialization can unwind safely.
+
+### Lifecycle sequence to audit and implement
+
+Minecraft creates its window and GL context → Panda3D detects capabilities and initializes context/renderer scopes → world attach creates World scope → OPE renders → reload stages and commits replacement assets → world detach invalidates jobs and retires world resources → renderer shutdown drains workers and GPU work → Panda3D releases its context-dependent resources → Minecraft destroys its context/window.
+
+The sequence must also handle repeated world changes, failed reloads, failed partial initialization, device/context loss where recoverable, and shutdown while a world is active. Do not assume context loss is recoverable unless the actual Minecraft/GLFW lifecycle supports recreating the renderer cleanly.
