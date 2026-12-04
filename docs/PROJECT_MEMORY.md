@@ -142,3 +142,8 @@ Initial validation covers: (1) Continuity + Camouflage or FramedBlocks (Better G
 ## Confirmed lifecycle decision (D-027)
 
 Panda3D uses four resource scopes: Context, Renderer, World, and Reload. Each resource has one authoritative owner and one cleanup path. The resource manager tracks scope/dependencies/cleanup order without becoming a monolithic owner. GL creation and destruction stay on the context-owning render thread; workers are CPU-only. Panda3D never destroys Minecraft's GLFW window or calls glfwTerminate. Reload uses isolated staging and atomic publication; failed reload retains old resources. World transitions invalidate pending work and retire world resources only after safe GPU completion. Shutdown is idempotent, quiesces workers, and releases GL resources before Minecraft tears down the context. Full invariants and audit checklist are in DESIGN.md and ROADMAP.md.
+
+
+## Confirmed transactional reload decision (D-028)
+
+Reloads are all-or-nothing. Build and validate a complete candidate generation in isolation; do not mutate live resources. Publish atomically at a safe render-thread frame boundary so OPE sees one coherent generation per frame. Keep the previous generation alive until its final GPU use completes, then retire it. If candidate construction or validation fails, discard the candidate, retain the old working generation, and report an actionable error. Failed reloads do not disable Panda3D or force vanilla fallback while the old generation is valid. Required-resource failure aborts; optional fallback behavior must be explicit.
