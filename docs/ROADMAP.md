@@ -226,3 +226,20 @@ Use the following six test categories as Panda3D's initial mod-compatibility val
 - Test the OpenGL 4.2 fallback separately from the 4.3+ feature path. Do not infer 4.2 support from a 4.3+ run.
 - Mark each case as pass, fail, partial, or unsupported, with exact versions and known limitations.
 - Legacy direct-GL integrations remain best-effort. Validate that state is re-established after external rendering; do not require expensive full GL-state snapshots around every callback.
+
+
+## Lifecycle audit — resource ownership (D-027 accepted)
+
+Use four scopes: Context, Renderer, World, and Reload. The detailed ownership table and invariants are in DESIGN.md.
+
+Implementation/audit checklist:
+- [ ] Verify Minecraft window/context creation hook and actual render-thread/context ownership.
+- [ ] Register each created GL object with its owning scope immediately, including partial initialization paths.
+- [ ] Define dependency-ordered cleanup for Context and Renderer scopes.
+- [ ] Invalidate chunk jobs and world handles on world/dimension changes; reject stale results.
+- [ ] Fence-protect arena/resource retirement and reuse.
+- [ ] Stage reload resources separately; commit atomically and retain old generation on failure.
+- [ ] Make shutdown idempotent; stop/cancel and quiesce workers before GPU/resource teardown.
+- [ ] Ensure Panda3D never destroys Minecraft's window or terminates GLFW.
+- [ ] Test repeated world transitions, failed reload, partial initialization failure, and shutdown with a world active.
+- [ ] Verify renderer cleanup completes while the Minecraft GL context is still current.
