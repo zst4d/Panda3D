@@ -66,3 +66,12 @@ Panda3D will replace the chunk-building pipeline, not merely intercept vanilla m
 Minecraft remains the source of truth for chunk/world state, block states, baked models, and resource-pack semantics. Panda3D owns meshing task scheduling/execution, its CPU mesh representation, GPU upload, arena lifetime, and chunk draw submission. Worker threads are CPU-only; GL work stays on the context-owning render thread. Stale build results must be rejected, and arena reuse must be fence-safe. The 4.2 fallback must remain correct without MDI.
 
 Reason: keeping vanilla chunk meshing would preserve an important legacy pipeline and constrain the renderer's data layout, batching, and upload strategy. Owning the pipeline allows compact mesh output to flow directly into Panda3D's arenas and OPE submission path. This is a high-impact replacement and must be implemented incrementally with correctness parity, lifecycle auditing, and a vanilla diagnostic fallback.
+
+
+## D-026 — Native Dynamic Light API with targeted adapters (accepted)
+
+Panda3D will provide its own lightweight Dynamic Light API as the primary interface for dynamic illumination. Dedicated compatibility adapters will be provided for LambDynamicLights and RyoamicLights. Panda3D will not attempt blanket compatibility with every legacy dynamic-light mod; additional adapters require explicit evaluation and approval.
+
+The native API owns light registration/update/removal semantics and feeds Panda3D's Clustered Forward+ pipeline. Adapters translate supported external light sources into Panda3D-owned light data. They must not expose or control internal cluster buffers or GPU layouts. Vanilla lightmap/block/sky semantics remain authoritative; dynamic lights are additive and do not cause chunk remeshing or vanilla light propagation. Dynamic shadows remain separate and optional.
+
+Reason: a small renderer-owned API keeps the core independent of third-party implementation details while targeted adapters cover selected existing ecosystems without an unbounded compatibility burden.
