@@ -127,3 +127,14 @@ Use a bounded pool of long-lived CPU-only workers for chunk meshing. Do not crea
 Coalesce superseded queued jobs for the same section where possible; invalidate/remove stale world generations and section revisions under D-030. When the queue is full, preserve high-value work and explicitly defer/reject/replace lower-priority jobs without permanently losing required visible rebuilds. Worker count is configurable and bounded, with a conservative default that accounts for render-thread and general game CPU load. Workers remain CPU-only; GPU uploads stay on the render thread.
 
 Reason: unbounded thread creation and queues create CPU contention, memory growth, and unpredictable frame times. A bounded, relevance-aware scheduler provides predictable resource use while keeping visible geometry responsive and distant work fair.
+
+
+## D-032 — Batched asynchronous chunk upload pipeline (accepted)
+
+Separate CPU meshing from GPU upload. Completed mesh results enter a bounded, priority-aware upload queue; meshing workers remain CPU-only and never issue GL calls, allocate GPU arena ranges, or mutate renderer-owned GPU resources. The context-owning render thread revalidates each result's world-generation ID and section/rebuild revision immediately before upload, then drains eligible work in batches.
+
+Batching groups compatible uploads to reduce API/driver submission overhead. Per-frame draining is limited by configurable byte and/or time budgets so upload bursts cannot monopolize rendering. Queue item count and retained CPU bytes are bounded. Apply backpressure, coalesce superseded pending uploads per section where possible, prioritize urgent visible work, and use fairness/aging for lower-priority work. Stale or rejected results release CPU storage without creating GPU allocations. Do not publish a section as drawable until its upload and allocation metadata are valid.
+
+Preserve render-layer/material and vertex-format boundaries and keep independently rebuildable section allocations. Provide a correct OpenGL 4.2 upload fallback; persistent-mapped staging/ring-buffer paths are optional capability-gated optimizations with explicit range ownership and synchronization. Upload submission is not GPU completion. D-029 fences continue to protect destination arena ranges and retired resources until their final GPU reads complete. Normal rendering must not use glFinish or blocking waits to force completion.
+
+Reason: a separate bounded upload stage smooths meshing bursts, reduces per-mesh submission overhead, and protects frame time and memory while preserving strict GL-thread ownership and GPU lifetime safety. Batch sizes, budgets, and staging strategies remain benchmark-driven rather than assumed constants.
