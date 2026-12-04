@@ -619,3 +619,21 @@ Panda3D uses four explicit resource scopes. The resource manager tracks ownershi
 Minecraft creates its window and GL context → Panda3D detects capabilities and initializes context/renderer scopes → world attach creates World scope → OPE renders → reload stages and commits replacement assets → world detach invalidates jobs and retires world resources → renderer shutdown drains workers and GPU work → Panda3D releases its context-dependent resources → Minecraft destroys its context/window.
 
 The sequence must also handle repeated world changes, failed reloads, failed partial initialization, device/context loss where recoverable, and shutdown while a world is active. Do not assume context loss is recoverable unless the actual Minecraft/GLFW lifecycle supports recreating the renderer cleanly.
+
+
+## Transactional resource reloads — D-028
+
+A resource reload is an all-or-nothing transaction. The currently published generation remains live and usable while a candidate generation is constructed and validated in isolation.
+
+1. Capture the reload inputs/resource-pack generation needed for a consistent candidate.
+2. Build replacement CPU-side data and GPU resources under a candidate Reload scope. Do not mutate or destroy the published generation.
+3. Validate required resources and dependencies. Optional resources may follow explicitly defined fallback rules, but a required-resource failure aborts the transaction.
+4. If candidate construction or validation fails, destroy candidate-owned resources safely, retain the currently published generation unchanged, and report a useful error with the failing resource/stage and cause.
+5. If validation succeeds, enqueue publication for a safe render-thread frame boundary. OPE observes one coherent generation for the entire frame; it must never mix resources from the old and new generations within a frame.
+6. Atomically publish the candidate as the active generation. The former generation becomes retired, not immediately destroyed.
+7. Keep the retired generation alive until all submitted GPU work that could reference it has completed. Use appropriate fences/reference tracking; do not block the render thread unnecessarily.
+8. Destroy the retired generation through its owning resource scope after safe completion.
+
+The transaction must preserve the old generation on failures at every stage, including shader compilation/linking, texture upload, font/glyph atlas creation, model/material preparation, and GPU allocation. A failed reload must not disable Panda3D or force a vanilla renderer fallback when the old generation remains valid. Report failures through logs/diagnostics without repeatedly spamming the same error each frame.
+
+A candidate generation must own every resource it creates, including partial construction. Cleanup of an aborted candidate must be safe and context-correct. Publication and retirement are render-thread coordinated. Resource generation IDs should be available for diagnostics and stale-work rejection, but avoid exposing internal GPU handles as public API.
