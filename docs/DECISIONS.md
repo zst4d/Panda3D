@@ -46,6 +46,9 @@ This file is the authoritative summary of confirmed project choices and decision
 - **O-006 — GUI text path:** Resolved as **D-018**. Keep Minecraft font providers, text measurement/layout, ordered-text/style behavior, glyph metrics and rasterizer semantics; Panda3D replaces GPU atlas ownership/uploads and glyph drawing. Audit the exact FontStorage/GlyphAtlasTexture/RenderableGlyph upload path before selecting Mixin targets.
 - **O-007 — Language and build/dependency policy:** Resolved as **D-019 through D-024**. Java 21 only; Fabric Loom 1.17.21 with Gradle 9.9.3 and JDK 21; Fabric Loader 0.20.1 development baseline; one Groovy Gradle project; minimal runtime dependencies reusing Minecraft/Fabric's bundled libraries; verified binary Wrapper and small CI artifacts. The exact Loom/Gradle pair must pass the first clean CI build before the build foundation is considered operational.
 
+
+- **O-009 — Chunk geometry ownership:** Resolved as **D-025**. Panda3D owns the SectionRenderDispatcher/meshing-worker pipeline and feeds compact mesh data into its GPU vertex arenas; see the implementation audit requirements in DESIGN and ROADMAP.
+
 ## Decision rules
 
 1. Confirmed choices should not be changed by an implementation agent without explicit project-owner approval.
@@ -54,3 +57,12 @@ This file is the authoritative summary of confirmed project choices and decision
 4. Do not use performance claims from vendor presentations as a substitute for Panda3D benchmarks.
 5. Any version-specific API claim must be checked against Minecraft 1.21.1 mappings and the actual runtime libraries.
 6. Keep the renderer/gameplay boundary intact. A proposed change that replaces simulation or game rules is out of scope.
+
+
+## D-025 — Panda3D owns chunk mesh building and submission (accepted)
+
+Panda3D will replace the chunk-building pipeline, not merely intercept vanilla mesh uploads. Implement a custom SectionRenderDispatcher/meshing-worker path that produces Panda3D-owned compact mesh data and feeds it into compact GPU vertex arenas for batched submission, using multi-draw indirect when available.
+
+Minecraft remains the source of truth for chunk/world state, block states, baked models, and resource-pack semantics. Panda3D owns meshing task scheduling/execution, its CPU mesh representation, GPU upload, arena lifetime, and chunk draw submission. Worker threads are CPU-only; GL work stays on the context-owning render thread. Stale build results must be rejected, and arena reuse must be fence-safe. The 4.2 fallback must remain correct without MDI.
+
+Reason: keeping vanilla chunk meshing would preserve an important legacy pipeline and constrain the renderer's data layout, batching, and upload strategy. Owning the pipeline allows compact mesh output to flow directly into Panda3D's arenas and OPE submission path. This is a high-impact replacement and must be implemented incrementally with correctness parity, lifecycle auditing, and a vanilla diagnostic fallback.
