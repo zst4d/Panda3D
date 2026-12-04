@@ -322,3 +322,14 @@ Implementation/audit checklist:
 - [ ] Track fragmentation, free/live/retired bytes, allocation distribution, high-water marks, growth, failures, and delayed reclamation.
 - [ ] Test variable-size rebuild churn, fragmentation/coalescing, world switches, reloads, pending fences, memory pressure, and shutdown.
 - [ ] Verify GL 4.2 storage/update and non-MDI fallback independently from optional persistent mapping/MDI paths.
+
+
+## Packed 20-byte chunk vertex format — D-034 accepted
+
+- [ ] Specify a versioned five-word uint32 schema totaling exactly 160 bits; document field offsets/widths, signedness, quantization, ranges, precision/error bounds, and reserved bits.
+- [ ] Verify the schema preserves required position, UV, block/sky light, color/tint, normal, and material/render semantics for supported Minecraft/Fabric paths.
+- [ ] Define explicit byte order and CPU pack/unpack routines; avoid implicit Java struct/object layout assumptions.
+- [ ] Define matching GL 4.2 vertex input declarations (integer/float path, normalization, offsets, stride) and GLSL decode helpers.
+- [ ] Add CPU round-trip and boundary tests for every field, including negative/signed values and quantization limits where applicable.
+- [ ] Add GPU attribute/decode validation and rendered parity tests on GL 4.2 and a newer capability path.
+- [ ] Measure shader decode cost, vertex bandwidth, arena footprint, and frame-time impact; do not silently change the 20-byte stride or bit assignments.
