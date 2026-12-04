@@ -455,3 +455,26 @@ Test at minimum:
 - GUI clipping, scaled GUI coordinates, ordering, and text over menus/HUD/tooltips.
 
 Measure text CPU traversal/submission time, glyph uploads, atlas memory, atlas-page switches, texture binds, draw/batch counts, and p50/p95/p99 frame times. Batch glyph quads where compatible, but do not change layout or visual semantics to chase fewer draw calls.
+
+## 14. Language, runtime, and native-code policy
+
+Panda3D's implementation language is **Java 21**. The renderer, integration layer, Ordered Pass Executor, resource management, diagnostics, and initial tests are Java code. GLSL is used for GPU shader programs.
+
+Do not create a custom C, C++, or Rust renderer core and do not add a project-owned JNI bridge for the initial renderer. Keep renderer execution in Minecraft's existing Java runtime and use the LWJGL OpenGL/GLFW bindings already supplied by the Minecraft/Fabric environment.
+
+The reason is architectural simplicity and maintainability: a custom native core would add another build toolchain, platform-specific binaries, ABI/JNI boundary, deployment and crash-debugging surface, and more complex resource ownership. This decision is not a claim that Java-to-native calls are inherently too slow in every workload; LWJGL itself is a native binding. The goal is to avoid adding a second, project-owned native boundary without measured evidence that a specific workload requires it.
+
+### Build and dependency policy — remaining O-007 work
+
+- Use Gradle with Fabric Loom as the intended Minecraft/Fabric build integration, subject to pinning and verifying exact compatible versions before the first build.
+- Commit the Gradle Wrapper so contributors and CI use the repository's declared Gradle version.
+- Keep a single Gradle project initially; add modules only when independent build/test boundaries provide a concrete benefit.
+- Prefer the Groovy Gradle DSL unless a later decision identifies a clear reason to use another DSL.
+- Compile and target Java 21. The Gradle runtime JDK and Java compilation toolchain must both be explicitly documented and tested.
+- Reuse Minecraft's bundled LWJGL, GLFW, OpenGL bindings, JOML, logging, and Fabric/Mixin infrastructure. Do not package duplicate copies or override Minecraft's native library versions without a specific compatibility requirement.
+- Keep production runtime dependencies minimal. Add test-only libraries only when a concrete test needs them; they must not be bundled into the distributable mod.
+- Pin build plugins and dependencies. Avoid dynamic versions, floating selectors, and automatic upgrades. Upgrade deliberately with CI and compatibility tests.
+- Use GitHub Actions for reproducible build, remap, test, metadata validation, and artifact publication. CI compilation is not a substitute for real Windows/Linux OpenGL testing.
+- Do not create custom native binaries or JNI glue for the initial implementation.
+
+Exact Gradle, Loom, Loader, and any test-library versions remain open until verified together against Java 21 and Minecraft 1.21.1.
