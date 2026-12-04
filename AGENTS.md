@@ -18,6 +18,9 @@ Before making changes, read:
 - GLFW is the chosen windowing backend.
 - The selected rendering direction is hybrid Clustered Forward+.
 - Use a lightweight Ordered Pass Executor (OPE), not a render graph: fixed deterministic core order, predefined third-party extension points, and no arbitrary core-pass reordering.
+- Fabric Renderer API v1 is mandatory. Panda3D is the active Renderer provider; set fabric-renderer-api-v1:contains_renderer in fabric.mod.json so default Indigo is disabled.
+- Preserve supported Fabric WorldRenderEvents, HudRenderCallback, and ScreenEvents semantics. Use thin adapters for tested legacy Minecraft rendering APIs.
+- Raw OpenGL is only supported at documented OPE extension points, followed by Panda3D GL-state cache invalidation. Private renderer Mixins and competing renderer replacements are not generally supported.
 - GUI drawing uses a dedicated 2D pipeline sharing GPU resource infrastructure.
 - AZDO is a design goal, not evidence that a particular extension is faster on all drivers.
 
@@ -44,6 +47,7 @@ Before making changes, read:
 - Prefer a small number of clear modules over broad frameworks or abstraction layers without a concrete benefit.
 - Do not add render-graph compilation, automatic pass reordering, or inferred resource dependencies; OPE synchronization is explicit.
 - Preserve Minecraft's render-data semantics, including vertex formats, render-layer state, translucency, lightmap values, GUI clipping, and resource reload behavior.
+- Keep Fabric Renderer API v1 independent of Panda3D's private GPU layouts; adapt API mesh/material/model semantics into internal types without leaking the vertex format.
 - Keep the vanilla path available while early integration is unstable.
 - Add diagnostics for capability detection and GL errors.
 - Measure CPU submission, GPU time, p50/p95/p99/max frame times, allocations, upload volume, and synchronization stalls. Do not report FPS alone.
