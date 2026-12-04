@@ -12,6 +12,7 @@ Panda3D is **not** a replacement for Minecraft's gameplay engine. Minecraft cont
 |---|---|
 | Minecraft target | 1.21.1 |
 | Mod platform | Fabric |
+| Implementation language | Java 21; no custom JNI/native renderer core |
 | Fabric API | `0.116.18+1.21.1` (pinned stable baseline) |
 | Windowing | GLFW; preserve Minecraft's existing Window lifecycle |
 | Graphics API | OpenGL 4.2 Core minimum; prefer 4.5, then 4.3 |
