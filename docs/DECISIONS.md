@@ -100,3 +100,12 @@ Resource reloads are all-or-nothing. Panda3D builds and validates a complete can
 On any candidate build or validation failure, discard the candidate safely, keep the old working generation active, and report a useful diagnostic. A failed reload must not disable Panda3D or force a vanilla renderer fallback while the old generation remains valid. Required-resource failures abort the transaction; optional-resource fallbacks must be explicit.
 
 Reason: incremental mutation can leave the renderer with mixed-generation resources or destroy assets still in use by the GPU. Transactional publication preserves a known-good renderer state.
+
+
+## D-029 — Fence-guarded deferred GPU resource retirement (accepted)
+
+Panda3D will use a deferred GPU resource retirement queue for GPU allocations whose final use may still be in flight. Retirement prevents new references/submissions but does not immediately destroy or recycle the allocation. The queue associates retirement with a fence placed after the allocation's final GPU use, polls completion without blocking normal rendering, and destroys or recycles the resource on the render thread only after the fence signals.
+
+Batch multiple retirements behind shared submission/frame fences where practical; do not create one fence per resource by default. A timeout is simply not-ready. Failed fence creation or wait status must be reported and must never be treated as permission to free the resource. Shutdown quiesces workers and submissions, completes/drains pending GPU work while the context is valid, then releases queued resources. Context loss requires a separate teardown path and must not issue GL calls against an invalid context.
+
+Reason: CPU-side lifetime does not imply GPU completion. Fence-guarded retirement prevents use-after-free and unsafe arena reuse without introducing avoidable stalls into normal frames.
