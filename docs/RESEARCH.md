@@ -413,3 +413,8 @@ The selected ownership model has four scopes: Context, Renderer, World, and Relo
 ## D-028 — Transactional resource reloads
 
 The selected model is generation-based and transactional. Research/implementation must verify exact Minecraft 1.21.1 resource reload listener phases and threading, then place Panda3D candidate construction and render-thread publication at valid lifecycle boundaries. Do not assume all reload preparation callbacks run with a current GL context. GPU resources are published only after complete candidate validation, and retired generations remain alive until their final GPU use completes. Failed candidates are discarded while the previous generation remains active.
+
+
+## D-029 — Deferred GPU retirement and synchronization
+
+The selected design is a fence-guarded deferred GPU resource retirement queue. Validate sync-object behavior against the actual OpenGL 4.2 minimum context and supported LWJGL bindings. Determine safe fence placement relative to Panda3D's OPE submissions and arena reuse. Prefer shared fences for retirement batches to avoid sync-object proliferation. Normal-frame polling must be non-blocking. Research and test shutdown drain behavior while Minecraft's context is current, plus the separate behavior when context loss prevents GL cleanup.
