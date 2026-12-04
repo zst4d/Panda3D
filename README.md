@@ -66,3 +66,8 @@ Panda3D provides its own lightweight Dynamic Light API as the primary interface 
 ## Compatibility validation
 
 The initial compatibility matrix covers Fabric Renderer API v1/custom models, world-render events, entity and block-entity rendering, GUI/custom fonts, the LambDynamicLights and RyoamicLights adapters, and best-effort legacy OpenGL integrations. See [O-011 in the roadmap](docs/ROADMAP.md) for the test matrix and execution policy.
+
+
+## Resource ownership and lifecycle
+
+Panda3D uses four explicit resource scopes: Context, Renderer, World, and Reload. Each resource has one authoritative owner and one cleanup path. See D-027 in docs/DECISIONS.md and the lifecycle audit in docs/DESIGN.md.
