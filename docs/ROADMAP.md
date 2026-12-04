@@ -243,3 +243,15 @@ Implementation/audit checklist:
 - [ ] Ensure Panda3D never destroys Minecraft's window or terminates GLFW.
 - [ ] Test repeated world transitions, failed reload, partial initialization failure, and shutdown with a world active.
 - [ ] Verify renderer cleanup completes while the Minecraft GL context is still current.
+
+
+## Transactional reload requirements — D-028 accepted
+
+- [ ] Build complete replacement resources in an isolated candidate Reload scope.
+- [ ] Validate candidate resources and dependencies before publication.
+- [ ] Define required-resource failure vs explicit optional-resource fallback behavior.
+- [ ] Publish atomically at a safe render-thread frame boundary; one coherent generation per OPE frame.
+- [ ] On failure, discard candidate resources, retain old generation, and report actionable diagnostics.
+- [ ] Retain retired generations until all referencing GPU work has completed; then destroy via owning scope.
+- [ ] Test shader compile/link failure, texture upload failure, font atlas failure, model/material failure, allocation failure, and repeated reloads.
+- [ ] Confirm a failed reload does not disable Panda3D or force vanilla fallback while the previous generation remains valid.
