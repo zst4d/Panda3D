@@ -724,3 +724,23 @@ Upload batching must preserve mesh/material/render-layer boundaries, vertex form
 Keep a correct OpenGL 4.2 path. Newer mechanisms such as persistent mapped staging/ring buffers are capability-gated and require explicit range ownership and synchronization. Do not assume persistent mapping or a particular extension is universally available. Avoid glFinish and normal-frame blocking waits. Upload submission is not proof that the GPU has finished reading the destination: D-029 fences still govern later arena-range reuse and resource retirement after final draw use.
 
 Instrument queue depth and retained bytes, batch count/size, upload bytes and CPU submission time, per-frame budget usage/overruns, queue wait time, stale/coalesced/rejected work, and visible-section upload latency. Benchmark p50/p95/p99/max frame times and GPU/CPU behavior under chunk rebuild bursts, rapid movement, resource reload, and constrained memory. This is a planned architecture, not an implemented subsystem.
+
+
+## Suballocated GPU vertex arenas — D-033
+
+Panda3D stores chunk vertex data in large GPU backing buffers (arenas) and suballocates independently managed ranges to chunk sections and their relevant mesh/material partitions. A section owns allocation handles and metadata, not a dedicated OpenGL buffer object. This reduces per-section object management and enables batched upload and draw submission while retaining independent rebuild and retirement.
+
+Allocation and publication:
+1. Calculate required byte capacity and alignment for each mesh partition using its actual vertex format and draw requirements.
+2. Reserve a suitable free range in the appropriate arena. Allocation metadata records arena identity, offset, size/capacity, alignment, and section/world generation/revision ownership.
+3. Upload new geometry into the reserved range through D-032. Do not overwrite the section's currently published range while it may still be read by queued/in-flight GPU work.
+4. Publish the new allocation set atomically on the render thread only after all required uploads and metadata are valid. A partial upload failure must leave the prior drawable allocation intact and safely retire/discard candidate ranges.
+5. Mark replaced ranges retired and return them to the free allocator only after D-029 fences covering their final GPU use signal.
+
+Allocator policy must handle variable mesh sizes, alignment, fragmentation, coalescing adjacent free ranges, and allocation failure. Begin with the simplest measurable free-range allocator that meets requirements; do not introduce a complex buddy/slab/hybrid allocator without benchmark evidence. Keep allocator metadata CPU-side and explicit. Avoid moving live GPU allocations merely to compact an arena unless a separately designed, fence-safe relocation path proves worthwhile.
+
+Arena growth must not invalidate existing allocations or draw references. Prefer adding a new backing arena (or a new capacity generation) and route new allocations there while old allocations remain valid; retire old backing storage only when all ranges and GPU uses are gone. Define a bounded memory policy and explicit behavior when growth reaches its budget: defer/reject lower-priority uploads, reclaim signaled retired ranges, or safely fall back/defer work rather than overwrite live ranges. Do not assume buffer reallocation preserves contents or handles.
+
+Keep GL allocation, upload, and destruction on the context-owning render thread. Meshing workers only produce CPU data. Use the correct OpenGL 4.2 storage/update path; persistent mapping and newer storage flags are optional capability-gated optimizations with explicit range ownership and synchronization. Arena suballocation is independent of the draw submission tier: MDI is used where supported, with a correct 4.2 fallback.
+
+Instrument live/retired/free bytes, allocation count and size distribution, high-water marks, fragmentation, failed allocations, arena growth, bytes uploaded, and fence-delayed reclamation. Stress variable-sized rebuilds, rapid camera movement, repeated reloads, world switches, and memory pressure. This is an accepted architecture, not an implemented allocator.
