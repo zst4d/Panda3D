@@ -333,3 +333,16 @@ Implementation/audit checklist:
 - [ ] Add CPU round-trip and boundary tests for every field, including negative/signed values and quantization limits where applicable.
 - [ ] Add GPU attribute/decode validation and rendered parity tests on GL 4.2 and a newer capability path.
 - [ ] Measure shader decode cost, vertex bandwidth, arena footprint, and frame-time impact; do not silently change the 20-byte stride or bit assignments.
+
+
+## GPU-side material table — D-035 accepted
+
+- [ ] Audit material properties required by vanilla and supported Fabric Renderer API v1 custom materials; separate table-driven values from pipeline/draw state.
+- [ ] Define a stable material record schema shared by GL 4.2 and GL 4.3+ implementations.
+- [ ] Coordinate uint16 ID bit placement with the D-034 20-byte vertex schema; do not change its stride.
+- [ ] Define reserved IDs, capacity, allocation/exhaustion policy, bounds validation, generation tagging, and fence-safe ID reuse.
+- [ ] Implement and validate the GL 4.2 texture-buffer fallback.
+- [ ] Implement the GL 4.3+ SSBO path and verify parity with the 4.2 fallback.
+- [ ] Publish material-table updates coherently at frame boundaries and integrate reload generations with D-028/D-029.
+- [ ] Test custom materials, cutout/emissive/translucent rendering, table updates during reload, stale meshes, large material counts, and ID exhaustion/reuse.
+- [ ] Instrument occupancy, updates, lookup/decode cost, material changes per batch, and fallback performance.
