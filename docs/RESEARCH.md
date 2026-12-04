@@ -262,7 +262,7 @@ References:
 
 ### 7.1 Fabric Renderer API v1 is a required renderer contract
 
-The Fabric API 0.115.6+1.21.1 Javadocs expose the Renderer API v1 packages for materials, meshes, models, and render integration. Renderer is the plugin interface for enhanced model lighting, buffering, and rendering. Its 1.21.1 surface includes material lookup/registration, material finders, and mesh builders. Panda3D must implement the complete core contract for the pinned API version rather than only making RendererAccess non-null.
+The Fabric API 0.116.18+1.21.1 Javadocs expose the Renderer API v1 packages for materials, meshes, models, and render integration. Renderer is the plugin interface for enhanced model lighting, buffering, and rendering. Its 1.21.1 surface includes material lookup/registration, material finders, and mesh builders. Panda3D must implement the complete core contract for the pinned API version rather than only making RendererAccess non-null.
 
 RendererAccess documentation states that only one Renderer plugin can be active in a game instance; a second registration throws UnsupportedOperationException. The Fabric rendering guide documents the renderer-provider marker in fabric.mod.json:
 custom.fabric-renderer-api-v1:contains_renderer = true
@@ -271,7 +271,7 @@ This marker disables Fabric's default Indigo renderer when a non-default rendere
 The API is intentionally an abstraction over renderer-specific vertex formats and storage. Panda3D should consume API model/material/mesh data into its own geometry and material representation without exposing its private GPU layout.
 
 References:
-- [Fabric API 0.115.6+1.21.1 Renderer package](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/renderer/v1/package-summary.html)
+- [Fabric API 0.116.18+1.21.1 Renderer package](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/renderer/v1/package-summary.html)
 - [RendererAccess Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/renderer/v1/RendererAccess.html)
 - [Renderer Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/renderer/v1/Renderer.html)
 - [Fabric Wiki: Rendering in Fabric — renderer ownership and contains_renderer marker](https://wiki.fabricmc.net/drafts:rendering)
@@ -283,12 +283,12 @@ The Fabric 1.21.1 WorldRenderEvents documentation explicitly anticipates large-s
 WorldRenderContext has phase-dependent nullable properties: frustum is null during START; matrixStack is only available at AFTER_ENTITIES or later; consumers are unavailable before BEFORE_ENTITIES and after BEFORE_DEBUG_RENDER. The context also documents camera-relative coordinates for emitted VertexConsumer geometry. Panda3D's event bridge must preserve these constraints and cancellation semantics, not merely reproduce the event names.
 
 References:
-- [WorldRenderEvents Javadoc — Fabric API 0.115.6+1.21.1](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/WorldRenderEvents.html)
+- [WorldRenderEvents Javadoc — Fabric API 0.116.18+1.21.1](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/WorldRenderEvents.html)
 - [WorldRenderContext Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/WorldRenderContext.html)
 
 ### 7.3 HUD and screen callbacks
 
-HudRenderCallback in Fabric API 0.115.6+1.21.1 receives DrawContext and RenderTickCounter and is called after the in-world HUD has rendered. ScreenEvents provides screen lifecycle hooks, including before/after initialization and rendering. Preserve their expected callback timing and pass supported DrawContext operations into Panda3D's 2D renderer.
+HudRenderCallback in Fabric API 0.116.18+1.21.1 receives DrawContext and RenderTickCounter and is called after the in-world HUD has rendered. ScreenEvents provides screen lifecycle hooks, including before/after initialization and rendering. Preserve their expected callback timing and pass supported DrawContext operations into Panda3D's 2D renderer.
 
 References:
 - [HudRenderCallback Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/HudRenderCallback.html)
@@ -299,3 +299,17 @@ References:
 The adopted policy is first-class support for Fabric Renderer API v1 and documented Fabric event semantics; targeted adapters for common legacy BufferBuilder/VertexConsumer/RenderSystem/GlStateManager paths; and direct OpenGL only at documented OPE extension points with explicit target/state contracts and post-callback state-cache invalidation. Private renderer Mixins, competing renderer implementations, and arbitrary out-of-band GL remain unsupported or best-effort.
 
 A compatibility test pack is still to be assembled. Candidate coverage: custom Fabric model/mesh/material output, a connected-texture/model-loader workload, dynamic lights, custom entity models, HUD/Screen callbacks, and a minimal direct-GL extension test mod. Do not label a candidate mod compatible until the exact version is run and verified.
+
+### 7.5 Fabric API version selection and pin
+
+As of the 2026-12-04 research snapshot, **Fabric API `0.116.18+1.21.1`** is the latest stable Fabric API release published specifically for Minecraft 1.21.1. The Fabric Maven catalog lists that artifact with a publication timestamp of 2026-11-09. Newer Fabric API versions in the same catalog target later Minecraft releases (for example, 26.3 and 26.4), not Minecraft 1.21.1. The official FabricMC release entry is tagged `0.116.18+1.21.1` and lists the release changes.
+
+This is the project's fixed development baseline. Pin it exactly for Gradle compilation and reproducible compatibility testing; do not use dynamic versions, floating selectors, or automatic dependency updates. Upgrading the pin requires explicit review of release notes and API changes, compilation against the candidate, and rerunning the compatibility suite. The minimum Fabric API version declared to end users in `fabric.mod.json` is a separate policy choice and must be set only after runtime compatibility has been tested.
+
+The release notes for 0.116.18+1.21.1 list a ContainerComponentStorage capacity fix and the addition of the `fabric:false` resource condition. The release is a stable 1.21.1 build, not a pre-release.
+
+References:
+- [Fabric Maven catalog — Fabric API artifacts and publication dates](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api-catalog/)
+- [Fabric API 0.116.18+1.21.1 artifact directory](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.18+1.21.1/)
+- [Official Fabric API release entry](https://github.com/FabricMC/fabric-api/releases/tag/0.116.18%2B1.21.1)
+- [Fabric API 0.116.18+1.21.1 on Modrinth](https://modrinth.com/mod/fabric-api/version/5SwzqWUu)
