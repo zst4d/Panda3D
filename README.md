@@ -61,3 +61,8 @@ Panda3D takes ownership of the chunk-building pipeline, including a custom Secti
 ## Dynamic lighting
 
 Panda3D provides its own lightweight Dynamic Light API as the primary interface for dynamic illumination. Dedicated compatibility adapters are planned for LambDynamicLights and RyoamicLights. Other legacy dynamic-light systems are not supported by default; additional adapters require explicit evaluation. Vanilla sky/block lightmap semantics remain authoritative, and dynamic lights are evaluated separately through Clustered Forward+ without triggering chunk remeshing or vanilla light propagation.
+
+
+## Compatibility validation
+
+The initial compatibility matrix covers Fabric Renderer API v1/custom models, world-render events, entity and block-entity rendering, GUI/custom fonts, the LambDynamicLights and RyoamicLights adapters, and best-effort legacy OpenGL integrations. See [O-011 in the roadmap](docs/ROADMAP.md) for the test matrix and execution policy.
