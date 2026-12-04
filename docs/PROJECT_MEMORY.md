@@ -147,3 +147,8 @@ Panda3D uses four resource scopes: Context, Renderer, World, and Reload. Each re
 ## Confirmed transactional reload decision (D-028)
 
 Reloads are all-or-nothing. Build and validate a complete candidate generation in isolation; do not mutate live resources. Publish atomically at a safe render-thread frame boundary so OPE sees one coherent generation per frame. Keep the previous generation alive until its final GPU use completes, then retire it. If candidate construction or validation fails, discard the candidate, retain the old working generation, and report an actionable error. Failed reloads do not disable Panda3D or force vanilla fallback while the old generation is valid. Required-resource failure aborts; optional fallback behavior must be explicit.
+
+
+## Confirmed GPU retirement decision (D-029)
+
+Use a fence-guarded deferred GPU resource retirement queue. Retired allocations cannot receive new submissions and cannot be destroyed/reused until a fence after their final GPU use signals. Poll non-blockingly during normal frames; timeouts mean pending. Batch retirements behind shared submission/frame fences where practical rather than one fence per resource. Destroy/recycle on the render thread through the owning scope. Fence failures are errors, never permission to free. Shutdown quiesces workers/submissions and drains while the context is valid; context loss has a separate path with no GL calls against an invalid context.
