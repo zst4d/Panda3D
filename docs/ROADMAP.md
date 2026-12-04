@@ -293,3 +293,18 @@ Implementation/audit checklist:
 - [ ] Make worker count configurable with a conservative default; account for render-thread/game CPU load.
 - [ ] Instrument queue depth, active workers, priority distribution, queue wait/execution time, cancellations, coalescing, and starvation.
 - [ ] Benchmark worker counts and scheduler policies using frame-time percentiles, chunk update latency, CPU contention, and memory pressure.
+
+
+## Batched asynchronous chunk uploads — D-032 accepted
+
+- [ ] Add a bounded, priority-aware completed-mesh upload queue with limits for both item count and retained CPU bytes.
+- [ ] Revalidate world-generation IDs and per-section revisions before enqueue and immediately before render-thread upload.
+- [ ] Keep all GL calls and GPU arena allocation on the context-owning render thread; workers remain CPU-only.
+- [ ] Batch compatible uploads and preserve render-layer/material, vertex-format, and per-section allocation boundaries.
+- [ ] Enforce configurable per-frame upload byte/time budgets; measure frame impact and tune rather than hard-code assumptions.
+- [ ] Coalesce superseded queued uploads per section; define saturation/backpressure behavior that preserves urgent visible work and fairness.
+- [ ] Ensure stale/rejected results release CPU memory without allocating GPU resources; publish sections only after valid upload setup.
+- [ ] Implement and test a correct GL 4.2 upload fallback; capability-gate persistent mapping or other newer paths with explicit synchronization.
+- [ ] Keep upload submission distinct from GPU completion; use D-029 fences for arena reuse and retirement after final GPU use.
+- [ ] Instrument queue depth/bytes, wait time, batch sizes, upload volume/time, budget overruns, stale/coalesced work, and visible upload latency.
+- [ ] Stress-test chunk rebuild bursts, rapid movement, reloads, constrained memory, and both GL 4.2 and newer capability paths; measure p50/p95/p99/max frame times.
