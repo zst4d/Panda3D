@@ -26,6 +26,8 @@ Panda3D is a custom OpenGL renderer being written from scratch as a Fabric mod f
 - Hybrid **Clustered Forward+** rendering architecture.
 - Use a lightweight **Ordered Pass Executor (OPE)** for the complete Panda3D frame; do not start with a render graph.
 - Fabric Renderer API v1 is mandatory. Panda3D must implement and register the active Fabric Renderer provider; it is not an optional addon.
+- Keep Minecraft's FontManager, TextRenderer, TextHandler, font-provider selection, text layout/measurement/wrapping, glyph metrics, formatting, and rasterizer semantics.
+- Panda3D owns glyph atlas GPU textures/storage/uploads and the final glyph draw path through its dedicated 2D GUI pipeline. Audit FontStorage/GlyphAtlasTexture/RenderableGlyph.upload before selecting Mixins; FontStorage retains glyph and glyph-renderer caches plus atlas references.
 - Set fabric.mod.json custom.fabric-renderer-api-v1:contains_renderer to true so Fabric disables default Indigo. Only one Renderer provider can be active; report conflicts with another non-default provider.
 - Preserve Fabric WorldRenderEvents timing/order/context/cancellation semantics, plus supported HudRenderCallback and ScreenEvents lifecycle callbacks.
 - Provide thin tested adapters for common BufferBuilder/BuiltBuffer/VertexConsumer/VertexConsumerProvider/BufferRenderer/VertexBuffer/RenderLayer/RenderSystem/GlStateManager operations.
@@ -96,11 +98,10 @@ The 1.21.1 mapping layout means the replacement boundary crosses several package
 Confirmed: OpenGL tiers, supported operating systems, clustered Forward+, Window lifecycle/context hook, high-level world/GUI interception strategy, OPE with bounded third-party extension points, mandatory Fabric Renderer API v1, and the tiered Fabric/legacy/direct-GL compatibility policy.
 
 Remaining questions:
-1. Which text layout/glyph infrastructure should remain Minecraft-owned initially?
-2. What language/build/dependency policy should be locked before implementation?
-3. Should chunk CPU mesh generation remain vanilla initially, with Panda3D replacing upload/draw first?
-4. Which dynamic-light workloads justify the first clustered-light implementation?
-5. Which representative mod versions form the initial compatibility test pack against the pinned Fabric API? See O-011.
+1. What language/build/dependency policy should be locked before implementation?
+2. Should chunk CPU mesh generation remain vanilla initially, with Panda3D replacing upload/draw first?
+3. Which dynamic-light workloads justify the first clustered-light implementation?
+4. Which representative mod versions form the initial compatibility test pack against the pinned Fabric API, and what exact font integration path passes the compatibility fixtures? See O-011.
 
 The first coding milestone should not start until the remaining Phase 0 decisions and test hardware are clear.
 
