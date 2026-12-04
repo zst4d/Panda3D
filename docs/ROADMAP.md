@@ -24,6 +24,7 @@ This is a staged plan, not a promise that every item will be implemented exactly
 - [x] Select an Ordered Pass Executor (OPE) instead of a render graph.
 - [x] Define fixed core pass ordering and predefined third-party extension points; prohibit arbitrary core-pass reordering.
 - [x] Make Fabric Renderer API v1 mandatory and designate Panda3D as the active renderer provider.
+- [x] Pin Fabric API `0.116.18+1.21.1` as the development/test baseline; require explicit review and tests for upgrades.
 - [x] Define Fabric event, legacy API, and controlled direct-GL compatibility tiers.
 - [ ] Audit the exact pinned Renderer API v1 surface, Indigo exclusion/initialization, event contexts, and representative mod compatibility.
 - [ ] Sign off on the first implementation milestone.
@@ -34,7 +35,7 @@ This is a staged plan, not a promise that every item will be implemented exactly
 
 **Goal:** Establish a minimal, reliable mod shell without replacing visible rendering yet.
 
-- Pin Minecraft 1.21.1, Fabric Loader/API versions, mappings, Java toolchain, and LWJGL assumptions.
+- Pin Minecraft 1.21.1, Fabric Loader, Fabric API `0.116.18+1.21.1`, Yarn mappings, Java toolchain, and LWJGL assumptions.
 - Create the minimal mod entry point and client-only initialization.
 - Add startup diagnostics for GL vendor, renderer, version, extensions, relevant limits, and current framebuffer size.
 - Add safe failure handling when required capabilities are absent.
