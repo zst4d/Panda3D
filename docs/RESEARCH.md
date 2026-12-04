@@ -271,7 +271,7 @@ This marker disables Fabric's default Indigo renderer when a non-default rendere
 The API is intentionally an abstraction over renderer-specific vertex formats and storage. Panda3D should consume API model/material/mesh data into its own geometry and material representation without exposing its private GPU layout.
 
 References:
-- [Fabric API 0.116.18+1.21.1 Renderer package](https://maven.fabricmc.net/docs/fabric-api-0.116.17%2B1.21.1/net/fabricmc/fabric/api/renderer/v1/package-summary.html)
+- [Fabric API 0.116.17+1.21.1 Renderer package Javadocs (latest separately published docs for 1.21.1)](https://maven.fabricmc.net/docs/fabric-api-0.116.17%2B1.21.1/net/fabricmc/fabric/api/renderer/v1/package-summary.html)
 - [RendererAccess Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.116.17%2B1.21.1/net/fabricmc/fabric/api/renderer/v1/RendererAccess.html)
 - [Renderer Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.116.17%2B1.21.1/net/fabricmc/fabric/api/renderer/v1/Renderer.html)
 - [Fabric Wiki: Rendering in Fabric — renderer ownership and contains_renderer marker](https://wiki.fabricmc.net/drafts:rendering)
@@ -283,12 +283,12 @@ The Fabric 1.21.1 WorldRenderEvents documentation explicitly anticipates large-s
 WorldRenderContext has phase-dependent nullable properties: frustum is null during START; matrixStack is only available at AFTER_ENTITIES or later; consumers are unavailable before BEFORE_ENTITIES and after BEFORE_DEBUG_RENDER. The context also documents camera-relative coordinates for emitted VertexConsumer geometry. Panda3D's event bridge must preserve these constraints and cancellation semantics, not merely reproduce the event names.
 
 References:
-- [WorldRenderEvents Javadoc — Fabric API 0.116.18+1.21.1](https://maven.fabricmc.net/docs/fabric-api-0.116.17%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/WorldRenderEvents.html)
+- [WorldRenderEvents Javadoc — Fabric API 0.116.17+1.21.1](https://maven.fabricmc.net/docs/fabric-api-0.116.17%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/WorldRenderEvents.html)
 - [WorldRenderContext Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.116.17%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/WorldRenderContext.html)
 
 ### 7.3 HUD and screen callbacks
 
-HudRenderCallback in Fabric API 0.116.17+1.21.1 Javadocs document DrawContext and RenderTickCounter and is called after the in-world HUD has rendered. ScreenEvents provides screen lifecycle hooks, including before/after initialization and rendering. Preserve their expected callback timing and pass supported DrawContext operations into Panda3D's 2D renderer.
+The Fabric API 0.116.17+1.21.1 Javadocs document HudRenderCallback with DrawContext and RenderTickCounter; the callback is invoked after the in-world HUD has rendered. ScreenEvents provides screen lifecycle hooks, including before/after initialization and rendering. Preserve their expected callback timing and pass supported DrawContext operations into Panda3D's 2D renderer.
 
 References:
 - [HudRenderCallback Javadoc](https://maven.fabricmc.net/docs/fabric-api-0.116.17%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/HudRenderCallback.html)
@@ -343,15 +343,9 @@ References:
 - [GlyphRenderer Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/GlyphRenderer.html)
 - [TextRenderLayerSet Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/TextRenderLayerSet.html)
 
-## 8. Java and build-system direction
+### 7.7 Java-only implementation constraint
 
-Panda3D has selected Java 21 for the initial implementation. This matches the target Minecraft 1.21.1 runtime/toolchain expectation and keeps the renderer, Fabric integration, scheduling, and resource management inside one JVM implementation.
-
-Do not confuse this with eliminating all native calls: LWJGL provides Java bindings to native OpenGL/GLFW libraries. The decision is to avoid an additional Panda3D-owned JNI ABI and native renderer distribution. A custom native core would create another build/deployment/debugging boundary and should be considered only if profiling identifies a workload where the gain is worth that cost.
-
-The intended build direction is Gradle + Fabric Loom + Gradle Wrapper, one Gradle project initially, minimal production dependencies, and separate test-only dependencies. Exact Gradle, Loom, Loader, and JDK versions have not yet been selected; verify compatibility as a set before creating the initial build rather than copying arbitrary "latest" versions.
-
-The dependency inventory should prefer Minecraft's bundled LWJGL/GLFW/OpenGL bindings, JOML, logging, Fabric API, and Mixin. Avoid duplicate native libraries and extra math/graphics/font frameworks.
+Panda3D uses Java 21 for renderer and integration code. LWJGL still crosses into native OpenGL/GLFW libraries, but Panda3D will not add a separate project-owned JNI ABI or native renderer distribution. A custom native core should be reconsidered only if profiling demonstrates a specific workload that justifies its build, deployment, and debugging costs.
 
 
 ## 8. Build toolchain selection (2026-12-04)
