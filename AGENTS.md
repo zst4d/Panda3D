@@ -13,6 +13,8 @@ Before making changes, read:
 
 - Panda3D is a custom renderer built from scratch. Do not add the upstream Panda3D engine as a dependency.
 - Target Minecraft Java 1.21.1 on Fabric unless the project owner changes the target.
+- Implement Panda3D in Java 21 initially. Do not add a project-owned JNI bridge or C/C++/Rust renderer core without explicit owner approval and measured justification.
+- Reuse Minecraft's bundled LWJGL/GLFW/OpenGL/JOML and Fabric/Mixin dependencies. Keep production dependencies minimal and pinned; keep test-only libraries out of the distributable JAR.
 - Pin Fabric API `0.116.18+1.21.1` for development and compatibility testing. Do not float or auto-update it; later upgrades require explicit review and a compatibility test pass.
 - Replace rendering and presentation, not gameplay or simulation.
 - Full replacement is the long-term end state; implement small pieces one at a time.
