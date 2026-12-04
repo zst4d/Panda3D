@@ -380,3 +380,14 @@ References:
 - [Gradle Wrapper documentation](https://docs.gradle.org/current/userguide/gradle_wrapper.html)
 - [Fabric Loader releases](https://github.com/FabricMC/fabric-loader/releases)
 - [Fabric Meta API documentation](https://github.com/FabricMC/fabric-meta/blob/master/README.md)
+
+
+## 9. Chunk meshing pipeline ownership — decision D-025
+
+The project decision is to replace Minecraft 1.21.1's chunk-building pipeline, centered on SectionRenderDispatcher and its section meshing workers, rather than retaining vanilla CPU mesh generation and replacing only GPU upload/draw. The replacement produces compact Panda3D-owned mesh data intended to flow into compact GPU vertex arenas and batched submission (MDI on capable contexts).
+
+This is an ownership decision, not yet a verified Mixin recipe. Before implementation, inspect the exact 1.21.1 mapped and bytecode call graph for SectionRenderDispatcher, its task classes, section rebuild scheduling, task cancellation/priority, upload queue/handoff, chunk section lifecycle, resource reload, and shutdown. Preserve Fabric Renderer API v1 model/material/mesh semantics and the vanilla render-layer distinctions. Treat chunk build results as versioned: discard stale results after subsequent rebuilds, unloads, world switches, or resource reloads.
+
+Keep all GL calls on the context-owning render thread. Meshing workers may read immutable/safely captured world/model inputs and produce CPU-side data, but must not mutate GL resources. Arena allocation/reuse must be synchronized with GPU completion; use fences and explicit region ownership. MDI is available in the 4.3 tier; the 4.2 minimum requires a correct non-MDI fallback. Do not assume the depth/visibility or draw order can be simplified without parity testing.
+
+The migration should retain a vanilla diagnostic fallback until tests cover chunk rebuild storms, rapid movement, unload/reload, resource reload, translucent blocks, block entities, custom baked models, Fabric Renderer API v1 meshes, and shutdown. Benchmark mesh build CPU time, queue latency, upload bytes/time, draw submission CPU time, GPU time, memory footprint, and p95/p99 frame times.
