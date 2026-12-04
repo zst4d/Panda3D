@@ -637,3 +637,26 @@ A resource reload is an all-or-nothing transaction. The currently published gene
 The transaction must preserve the old generation on failures at every stage, including shader compilation/linking, texture upload, font/glyph atlas creation, model/material preparation, and GPU allocation. A failed reload must not disable Panda3D or force a vanilla renderer fallback when the old generation remains valid. Report failures through logs/diagnostics without repeatedly spamming the same error each frame.
 
 A candidate generation must own every resource it creates, including partial construction. Cleanup of an aborted candidate must be safe and context-correct. Publication and retirement are render-thread coordinated. Resource generation IDs should be available for diagnostics and stale-work rejection, but avoid exposing internal GPU handles as public API.
+
+
+## Fence-guarded deferred GPU resource retirement — D-029
+
+Panda3D uses a central deferred GPU resource retirement queue as the standard mechanism for GPU allocations whose final submitted use may still be in flight. Retirement is distinct from immediate destruction.
+
+Lifecycle:
+1. Mark a resource/allocation as retired and prevent new command submission from acquiring it.
+2. Associate it with a fence placed after its final GPU use on the context-owning render thread.
+3. Keep the resource allocated and unavailable for reuse while the fence is unsignaled.
+4. Poll pending fences opportunistically during later frames using non-blocking checks. A timeout means not ready; it is not an error and must not stall the frame.
+5. Once signaled, perform the resource's destruction or arena-range reclamation on the render thread through its owning resource scope.
+
+Implementation constraints:
+- Prefer batching multiple retirements behind a shared fence for a completed submission/frame boundary instead of creating one sync object per resource. Keep enough ordering metadata to prove that the fence follows every final use represented by that retirement batch.
+- Use OpenGL sync objects available to the supported GL baseline; validate exact function availability through context capability detection.
+- Never recycle chunk arena ranges, overwrite backing storage, or destroy generation-owned GPU objects merely because CPU-side references disappeared. GPU completion is required.
+- Fence ownership and deletion must be explicit. Delete sync objects after completion and queue processing; handle failed fence creation/wait status as a reported synchronization failure, never as permission to free memory.
+- Keep the queue bounded and observable. Track pending retirement count/bytes, oldest age, fence poll outcomes, and shutdown drain duration to diagnose leaks or excessive GPU lag.
+- Avoid a blocking wait in the normal frame loop. Shutdown is a special lifecycle phase: stop new submissions, quiesce workers, ensure all prior GPU work is complete while the context is current, then drain the queue. Any blocking shutdown strategy must be isolated to teardown and justified; do not silently turn ordinary retirement into glFinish.
+- If the GL context is lost or unavailable, do not issue GL deletion calls against an invalid context. Follow a documented context-loss teardown path and report resources that could not be explicitly released; do not pretend the queue drained normally.
+
+Applies to chunk vertex arenas, retired reload generations, textures, buffers, shader/program objects, and other context-owned GPU allocations. CPU-only resources follow their ordinary owning-scope lifetime and do not need GPU fences.
