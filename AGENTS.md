@@ -71,3 +71,5 @@ When a decision changes:
 Never mark a planned subsystem as implemented unless code and tests demonstrate it.
 undefined
 - Panda3D owns chunk mesh building: audit and replace the 1.21.1 SectionRenderDispatcher/meshing-worker pipeline; produce compact mesh data for GPU vertex arenas, keep worker threads CPU-only, reject stale tasks, fence-protect arena reuse, and preserve a correct GL 4.2 non-MDI fallback.
+
+- Dynamic lighting policy (D-026): implement Panda3D's own lightweight Dynamic Light API as the primary interface. Target dedicated adapters for LambDynamicLights and RyoamicLights only; do not add blanket legacy-mod compatibility. Keep adapters isolated and translate external sources into Panda3D-owned light data. Preserve vanilla lightmap semantics; dynamic lights must not trigger chunk remeshing or vanilla light propagation.
