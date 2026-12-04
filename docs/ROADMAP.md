@@ -268,3 +268,15 @@ Implementation/audit checklist:
 - [ ] Drain during shutdown after workers/submissions are quiesced and while the context remains current.
 - [ ] Define behavior for context loss/unavailable context without issuing invalid GL calls.
 - [ ] Test rapid chunk rebuilds, world transitions, repeated resource reloads, and shutdown with pending retirements.
+
+
+## Generation-tagged meshing jobs — D-030 accepted
+
+- [ ] Add a non-repeating world-generation token and per-section rebuild revision.
+- [ ] Tag every scheduled meshing job and completed CPU result with both identifiers.
+- [ ] Cancel queued jobs when their world generation is invalidated.
+- [ ] Add cooperative cancellation checks at safe meshing boundaries for running jobs.
+- [ ] Reject stale results before upload-queue insertion and revalidate on the render thread immediately before upload/publication.
+- [ ] Ensure stale results release CPU data without creating GPU allocations.
+- [ ] Ensure workers never issue GL calls or perform GPU uploads.
+- [ ] Test world unload/switch during active meshing, rapid rebuilds of one section, late worker completion, and shutdown with queued/running jobs.
