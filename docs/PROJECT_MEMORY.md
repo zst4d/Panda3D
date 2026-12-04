@@ -152,3 +152,8 @@ Reloads are all-or-nothing. Build and validate a complete candidate generation i
 ## Confirmed GPU retirement decision (D-029)
 
 Use a fence-guarded deferred GPU resource retirement queue. Retired allocations cannot receive new submissions and cannot be destroyed/reused until a fence after their final GPU use signals. Poll non-blockingly during normal frames; timeouts mean pending. Batch retirements behind shared submission/frame fences where practical rather than one fence per resource. Destroy/recycle on the render thread through the owning scope. Fence failures are errors, never permission to free. Shutdown quiesces workers/submissions and drains while the context is valid; context loss has a separate path with no GL calls against an invalid context.
+
+
+## Confirmed meshing worker decision (D-030)
+
+Use generation-tagged chunk meshing jobs with cooperative cancellation and stale-result rejection. Each job/result carries a world-generation ID and per-section rebuild revision. Invalidate generations on world unload/replacement; cancel queued obsolete jobs and cooperatively check running jobs at safe boundaries. Validate results before upload-queue insertion and again on the render thread before upload/publication. Stale results release CPU data and never allocate GPU resources. Workers are CPU-only; GPU uploads stay on the context-owning render thread. Cancellation is best-effort; validation is the correctness guarantee. Shutdown invalidates work, cancels queued jobs, quiesces workers, and drains render-thread cleanup before context teardown.
