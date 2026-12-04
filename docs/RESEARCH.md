@@ -342,3 +342,13 @@ References:
 - [GlyphAtlasTexture Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/GlyphAtlasTexture.html)
 - [GlyphRenderer Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/GlyphRenderer.html)
 - [TextRenderLayerSet Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/font/TextRenderLayerSet.html)
+
+## 8. Java and build-system direction
+
+Panda3D has selected Java 21 for the initial implementation. This matches the target Minecraft 1.21.1 runtime/toolchain expectation and keeps the renderer, Fabric integration, scheduling, and resource management inside one JVM implementation.
+
+Do not confuse this with eliminating all native calls: LWJGL provides Java bindings to native OpenGL/GLFW libraries. The decision is to avoid an additional Panda3D-owned JNI ABI and native renderer distribution. A custom native core would create another build/deployment/debugging boundary and should be considered only if profiling identifies a workload where the gain is worth that cost.
+
+The intended build direction is Gradle + Fabric Loom + Gradle Wrapper, one Gradle project initially, minimal production dependencies, and separate test-only dependencies. Exact Gradle, Loom, Loader, and JDK versions have not yet been selected; verify compatibility as a set before creating the initial build rather than copying arbitrary "latest" versions.
+
+The dependency inventory should prefer Minecraft's bundled LWJGL/GLFW/OpenGL bindings, JOML, logging, Fabric API, and Mixin. Avoid duplicate native libraries and extra math/graphics/font frameworks.
