@@ -456,25 +456,81 @@ Test at minimum:
 
 Measure text CPU traversal/submission time, glyph uploads, atlas memory, atlas-page switches, texture binds, draw/batch counts, and p50/p95/p99 frame times. Batch glyph quads where compatible, but do not change layout or visual semantics to chase fewer draw calls.
 
-## 14. Language, runtime, and native-code policy
+## 14. Language, build system, and dependency policy
 
 Panda3D's implementation language is **Java 21**. The renderer, integration layer, Ordered Pass Executor, resource management, diagnostics, and initial tests are Java code. GLSL is used for GPU shader programs.
 
-Do not create a custom C, C++, or Rust renderer core and do not add a project-owned JNI bridge for the initial renderer. Keep renderer execution in Minecraft's existing Java runtime and use the LWJGL OpenGL/GLFW bindings already supplied by the Minecraft/Fabric environment.
+Do not create a custom C, C++, or Rust renderer core and do not add a project-owned JNI bridge for the initial renderer. Keep renderer execution in Minecraft's existing Java runtime and use the LWJGL OpenGL/GLFW bindings supplied by the Minecraft/Fabric environment.
 
-The reason is architectural simplicity and maintainability: a custom native core would add another build toolchain, platform-specific binaries, ABI/JNI boundary, deployment and crash-debugging surface, and more complex resource ownership. This decision is not a claim that Java-to-native calls are inherently too slow in every workload; LWJGL itself is a native binding. The goal is to avoid adding a second, project-owned native boundary without measured evidence that a specific workload requires it.
+### 14.1 Pinned development toolchain
 
-### Build and dependency policy — remaining O-007 work
+The initial toolchain is:
 
-- Use Gradle with Fabric Loom as the intended Minecraft/Fabric build integration, subject to pinning and verifying exact compatible versions before the first build.
-- Commit the Gradle Wrapper so contributors and CI use the repository's declared Gradle version.
-- Keep a single Gradle project initially; add modules only when independent build/test boundaries provide a concrete benefit.
-- Prefer the Groovy Gradle DSL unless a later decision identifies a clear reason to use another DSL.
-- Compile and target Java 21. The Gradle runtime JDK and Java compilation toolchain must both be explicitly documented and tested.
-- Reuse Minecraft's bundled LWJGL, GLFW, OpenGL bindings, JOML, logging, and Fabric/Mixin infrastructure. Do not package duplicate copies or override Minecraft's native library versions without a specific compatibility requirement.
-- Keep production runtime dependencies minimal. Add test-only libraries only when a concrete test needs them; they must not be bundled into the distributable mod.
-- Pin build plugins and dependencies. Avoid dynamic versions, floating selectors, and automatic upgrades. Upgrade deliberately with CI and compatibility tests.
-- Use GitHub Actions for reproducible build, remap, test, metadata validation, and artifact publication. CI compilation is not a substitute for real Windows/Linux OpenGL testing.
-- Do not create custom native binaries or JNI glue for the initial implementation.
+| Component | Pinned version / policy |
+|---|---|
+| JDK and Gradle runtime | Eclipse Temurin JDK 21 |
+| Java compilation target | Java 21 bytecode; use the Java 21 toolchain and options.release = 21 |
+| Fabric Loom | 1.17.21 |
+| Loom plugin ID | net.fabricmc.fabric-loom-remap (Minecraft 1.21.1 uses the remapping plugin) |
+| Gradle Wrapper | 9.9.3 |
+| Gradle distribution | Binary-only distribution, gradle-9.9.3-bin.zip |
+| Fabric Loader development baseline | 0.20.1 |
+| Fabric API development baseline | 0.116.18+1.21.1 |
+| Yarn mappings | 1.21.1+build.3 |
+| Gradle DSL | Groovy |
+| Project layout | One Gradle project initially |
 
-Exact Gradle, Loom, Loader, and any test-library versions remain open until verified together against Java 21 and Minecraft 1.21.1.
+Loom 1.17.21 is selected because its stable 1.17 line is built for Java 21. Later Loom 1.18/1.19 lines are built for Java 25, so they do not fit the project's Java-21-only build runtime. Loom 1.17's published development branch uses Gradle 9.5 as its baseline. Panda3D selects Gradle 9.9.3 to use a current stable Gradle release with current security fixes while retaining Java 21 runtime support.
+
+**First-build validation requirement:** the first CI build must verify that Loom 1.17.21 works correctly on Gradle 9.9.3 with JDK 21 for Minecraft 1.21.1, including mapped compilation and remapJar. If that exact combination fails, stop and revisit the pair with build logs; do not silently change pinned versions or move to Java 25.
+
+The Gradle Wrapper must be committed. Use the binary-only distribution to avoid downloading the large all-distribution docs and sources. Pin the official distribution SHA-256 in gradle-wrapper.properties:
+
+- Gradle 9.9.3 binary distribution SHA-256: 4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b
+- Gradle 9.9.3 wrapper JAR SHA-256: 621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8
+
+Use Gradle Wrapper commands in local development and CI; do not require a system-wide Gradle installation.
+
+### 14.2 Project and build-script structure
+
+- Keep one Gradle project and one main source set initially. Add modules only for a concrete independent build/test boundary.
+- Use the Groovy Gradle DSL.
+- Keep the small set of version pins in gradle.properties and build.gradle. Do not introduce a version catalog, convention-plugin build, buildSrc project, or composite build for this single-module starting point.
+- Use the official remapping Loom plugin ID for Minecraft 1.21.1 or older.
+- Keep Java toolchain and JavaCompile release explicitly set to 21.
+- Do not enable configuration cache or other experimental Gradle performance switches until Loom integration has been verified; add them only if CI demonstrates correctness.
+- Do not create sources JARs, Javadocs, shaded JARs, or redundant artifacts by default. Publish the remapped distributable mod JAR as the primary CI artifact.
+
+### 14.3 Runtime and development dependency allowlist
+
+Direct game/mod dependencies:
+
+- Minecraft 1.21.1 through Loom.
+- Fabric Loader 0.20.1 as the pinned development/test baseline.
+- Fabric API 0.116.18+1.21.1 as the pinned development/test baseline.
+- Yarn 1.21.1+build.3 as development mappings, not a runtime library.
+
+Reuse Minecraft/Fabric-provided LWJGL, GLFW, OpenGL bindings, JOML, logging, and Mixin infrastructure. Do not add duplicate copies of these libraries or override Minecraft's native library versions without a demonstrated compatibility requirement.
+
+Do not add a general graphics abstraction, math library, native binding, font engine, DI framework, Kotlin runtime, or third-party renderer framework. GLSL shader resources are shipped with Panda3D and do not require a shader-language runtime dependency.
+
+Testing policy:
+
+- Start with no additional production runtime dependencies.
+- Add JUnit Jupiter only in test scope when the first unit tests require it; never bundle test libraries in the distributable mod.
+- Keep integration/real-OpenGL tests separate from ordinary unit tests because a headless generic CI runner cannot prove GPU correctness.
+- Pin every dependency and plugin version. No dynamic versions, latest selectors, or unattended dependency updates.
+
+The exact minimum Fabric Loader and Fabric API versions advertised to players in fabric.mod.json are separate compatibility decisions from the pinned development versions. Set those minima only after the supported API use and compatibility matrix have been tested.
+
+### 14.4 CI policy
+
+Use GitHub Actions with JDK 21 (Temurin) and the committed Gradle Wrapper. CI should:
+
+1. Compile Java 21 sources and process resources.
+2. Run unit tests when present.
+3. Run Loom's remapJar and verify the distributable JAR.
+4. Validate fabric.mod.json and Mixin configuration.
+5. Upload only the remapped distributable JAR and useful test reports.
+
+Build CI is not a substitute for Windows/Linux OpenGL runtime testing. GPU and frame-time validation requires suitable graphics runners or manual hardware testing.
