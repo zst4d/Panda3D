@@ -402,3 +402,56 @@ The legacy BufferBuilder / RenderSystem compatibility shim remains separate from
 OpenGL synchronization remains explicit. The pass that produces data is responsible for ensuring the correct visibility before a later pass consumes it, using a small shared synchronization helper where appropriate. OPE executes passes in the defined order but does not infer memory hazards from resource declarations. Any required memory-barrier bits must match the actual producer/consumer access types.
 
 Do not add a full render graph, automatic pass reordering, dependency compiler, or transient-resource aliasing as speculative infrastructure. Reconsider those features only if real renderer requirements or profiling evidence show that the fixed OPE contract is no longer sufficient.
+
+
+## 13. Text rendering and glyph ownership
+
+Panda3D keeps Minecraft's font semantics and layout system while replacing the GPU-facing glyph atlas and drawing path. This avoids introducing a second font engine and preserves the behavior expected by vanilla screens and resource packs.
+
+### Minecraft-owned responsibilities
+
+Keep Minecraft 1.21.1's existing font/resource and text-semantics path:
+
+- FontManager resource loading, font definitions/providers, fallback selection, active font filters, and resource-reload lifecycle.
+- TextRenderer and TextHandler behavior for width measurement, line wrapping, trimming, ordered/styled text, right-to-left handling, and the existing draw traversal.
+- FontStorage glyph lookup, advance/metrics, missing-glyph behavior, and the existing font-provider/rasterizer semantics where practical.
+- Minecraft's formatting and style semantics: colors, bold/italic, obfuscation, underline/strikethrough, shadows, outlines, background, see-through/polygon-offset text layers, and light values.
+- Resource-pack and mod-provided font providers, including bitmap, TrueType, Unihex, and fallback fonts supported by the pinned 1.21.1 implementation.
+
+Do not add a replacement font parser, shaping engine, or general-purpose font dependency merely to draw Minecraft text.
+
+### Panda3D-owned responsibilities
+
+Panda3D owns the GPU-side representation and execution:
+
+- Glyph atlas GPU textures and their allocation/lifetime.
+- Uploading rasterized glyph data into Panda3D-managed texture storage.
+- Glyph-atlas binding/sampling and texture-state management.
+- Conversion of Minecraft's final glyph geometry/UV/style data into Panda3D's GUI/text commands.
+- Batching compatible glyph draws by atlas page and render state.
+- GPU resource invalidation/recreation when fonts or resource packs reload.
+
+The atlas integration must preserve both monochrome and color glyphs. Atlas page growth, capacity, eviction/repack strategy, and upload granularity should be selected from the 1.21.1 implementation audit and measurements, not guessed now.
+
+### Integration boundary and caution
+
+The 1.21.1 API gives a useful starting map: TextRenderer emits glyph geometry through VertexConsumerProvider; GlyphRenderer emits the glyph quad through a VertexConsumer; FontStorage owns glyph and glyph-renderer caches plus a list of GlyphAtlasTexture instances; GlyphAtlasTexture is itself a DynamicTexture/AbstractTexture; and RenderableGlyph exposes dimensions, oversampling/color information, and an upload operation.
+
+Therefore, do not assume that keeping FontStorage untouched automatically replaces atlas GPU ownership. Audit the exact call path from FontStorage glyph lookup through GlyphAtlasTexture allocation/upload to GlyphRenderer and the text VertexConsumer before choosing Mixins or adapters. Preserve Minecraft's glyph source/rasterizer and font-provider behavior while redirecting GPU texture creation/uploads into Panda3D's resource system. Avoid committing to private field replacements until this path is traced against the pinned Yarn 1.21.1 jar.
+
+Keep the text path integrated with the dedicated 2D GUI pipeline. Text must preserve the matrix, z/layer, clipping, alpha, light, and ordering semantics supplied by Minecraft. OPE should see text as ordinary GUI work at the GUI stage; text does not get a separate scheduler or bypass the GUI pipeline.
+
+### Text correctness and performance gates
+
+Test at minimum:
+
+- Default ASCII and common in-game strings.
+- Unicode and missing-glyph fallback, including non-Latin scripts.
+- Resource-pack fonts and provider types supported by 1.21.1 (bitmap, TrueType, Unihex, and fallback paths).
+- Right-to-left text and Arabic shaping/mirroring behavior.
+- Formatting and effects: colors, bold, italic, obfuscation, underline, strikethrough, shadows, outline, background, see-through and polygon-offset layers.
+- Color glyphs and monochrome glyphs.
+- Font/language/resource-pack reload, ensuring stale atlas handles are invalidated and GPU uploads occur on the context-owning thread.
+- GUI clipping, scaled GUI coordinates, ordering, and text over menus/HUD/tooltips.
+
+Measure text CPU traversal/submission time, glyph uploads, atlas memory, atlas-page switches, texture binds, draw/batch counts, and p50/p95/p99 frame times. Batch glyph quads where compatible, but do not change layout or visual semantics to chase fewer draw calls.
