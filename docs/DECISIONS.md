@@ -82,3 +82,12 @@ Reason: a small renderer-owned API keeps the core independent of third-party imp
 Adopt the six-category compatibility test pack documented in the O-011 section of the roadmap: Fabric Renderer API v1/custom models (Continuity plus Camouflage or FramedBlocks; Better Grassify as an alternative), world-render events (MiniHUD; WorldEdit CUI additional), entity/block-entity rendering (EMF + ETF and a storage mod), GUI/custom fonts (REI and a separately evaluated font/UI test), dynamic-light adapters (LambDynamicLights and RyoamicLights in separate profiles), and best-effort legacy GL (Xaero's Minimap or VoxelMap plus Litematica).
 
 Tests must record exact versions/configurations, distinguish pass/fail/partial/unsupported, and exercise both GL 4.2 fallback and GL 4.3+ paths. Compatibility is scoped to tested versions, not implied for all releases. Dynamic-light adapters feed common CPU-side light data; SSBOs remain an internal 4.3+ upload path. The active depth convention is tested; reverse-Z is not presumed to be selected.
+
+
+## D-027 — Four-scope resource ownership (accepted)
+
+Panda3D will organize resource lifetimes into four explicit scopes: Context, Renderer, World, and Reload. Context scope owns context-bound capabilities/state; Renderer scope owns shared renderer infrastructure; World scope owns world-specific CPU/GPU data; Reload scope stages replacement resources and publishes them atomically.
+
+Every resource has one authoritative owner and one cleanup path. A resource manager tracks scope, dependencies, and cleanup order without becoming a monolithic subsystem owner. GL creation, mutation, and destruction stay on the context-owning render thread; worker threads remain CPU-only. Panda3D never owns or destroys Minecraft's GLFW window and never terminates GLFW. Shutdown must quiesce workers and release context-dependent resources before Minecraft destroys the context. Failed initialization/reload must unwind safely without exposing partially built resources.
+
+Reason: explicit lifetimes prevent world transitions, resource reloads, and shutdown from accidentally invalidating shared resources or reusing GPU memory still in flight.
