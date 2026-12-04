@@ -21,7 +21,9 @@ This is a staged plan, not a promise that every item will be implemented exactly
 - [x] Set Windows/Linux support; explicitly exclude macOS.
 - [x] Keep Minecraft's Window lifecycle and Mixin the existing glfwCreateWindow call site for context negotiation.
 - [x] Select LevelRenderer and Yarn 1.21.1 DrawContext as high-level interception surfaces, with BufferBuilder/RenderSystem compatibility shims.
-- [ ] Finish the detailed Fabric renderer/event compatibility contract.
+- [x] Select an Ordered Pass Executor (OPE) instead of a render graph.
+- [x] Define fixed core pass ordering and predefined third-party extension points; prohibit arbitrary core-pass reordering.
+- [ ] Finish the detailed Fabric renderer/event and OPE extension compatibility contract.
 - [ ] Sign off on the first implementation milestone.
 
 **Exit criteria:** scope, baseline, initial integration strategy, and test hardware are clear enough to implement the bootstrap without guessing.
@@ -64,6 +66,8 @@ This is a staged plan, not a promise that every item will be implemented exactly
 - Buffers, textures, samplers, vertex formats, framebuffers and render targets.
 - Renderer-owned state cache with external-state invalidation.
 - Render-thread command queue integration.
+- Implement the small Ordered Pass Executor with a deterministic core pass list and conditional optional passes.
+- Add pass-level CPU/GPU timing and explicit synchronization hooks; do not introduce graph compilation or inferred dependencies.
 - Upload strategy with correct fallback for non-persistent mapping.
 
 **Exit criteria:** create, use, resize, reload, and destroy basic GPU resources without leaks, stale handles, hidden synchronization, or state corruption.
@@ -73,6 +77,7 @@ This is a staged plan, not a promise that every item will be implemented exactly
 **Goal:** Draw a known test frame into Minecraft's existing game window through Panda3D.
 
 - Replace the relevant clear/present path.
+- Run the first test frame through OPE, including the presentation stage's call into the existing Window adapter.
 - Draw a minimal triangle or test scene.
 - Verify viewport, framebuffer dimensions, depth, blending, shader compilation, and swap.
 - Keep a vanilla fallback for diagnosis.
