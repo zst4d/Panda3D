@@ -428,3 +428,12 @@ Implement world-generation IDs plus per-section rebuild revisions. Audit Minecra
 ## D-031 — Worker-pool sizing and priority scheduler
 
 Research safe worker-count defaults for Minecraft 1.21.1 across low-core and high-core systems, accounting for the render thread and vanilla/game background work. Compare priority queue and bucketed-priority implementations without per-frame full-queue sorting. Define camera/visibility urgency signals available to the scheduler, priority refresh cadence, aging/fairness, queue capacity, and saturation policy. Benchmark chunk update latency, queue wait, CPU contention, p95/p99 frame time, and memory use under rapid camera movement and rebuild bursts.
+
+
+## D-032 — Batched asynchronous chunk upload pipeline
+
+Before implementation, inspect the exact Minecraft 1.21.1 SectionRenderDispatcher upload handoff and determine where Panda3D can take ownership without violating game-thread or render-thread contracts. Verify which mesh data is safe to transfer from worker to render thread, what CPU buffers can be pooled/reused, and how cancellation/revision checks interact with queue insertion and dequeue.
+
+Compare upload strategies against the OpenGL 4.2 floor: conventional buffer updates/orphaning versus optional persistent mapped staging where the required core version/extension is present. Verify the exact LWJGL entry points and synchronization behavior. Persistent mapping is not a baseline assumption. Define arena allocation, alignment, batching compatibility, and safe handling of partial batches/failures. Preserve independent section rebuild/retirement and use D-029 fences after final draw use; a completed upload does not mean the GPU has finished consuming the destination later.
+
+Benchmark queue capacity in bytes and jobs, batch grouping, per-frame byte/time budgets, and backpressure policies. Record queue wait, visible-section latency, upload CPU time/bytes, memory pressure, p95/p99 frame time, and GPU stalls under rebuild bursts and rapid movement. Do not introduce a dedicated upload thread that issues GL calls; all upload execution remains on the context-owning render thread.
