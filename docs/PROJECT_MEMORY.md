@@ -19,6 +19,8 @@ Panda3D is a custom OpenGL renderer being written from scratch as a Fabric mod f
 
 - Minecraft Java 1.21.1.
 - Fabric mod platform.
+- Pin Fabric API `0.116.18+1.21.1` as the development and compatibility-test baseline (latest stable for Minecraft 1.21.1 as of 2026-12-04).
+- Do not auto-update Fabric API. Adopt later releases only through an explicit review, rebuild, and compatibility test pass. The runtime minimum in fabric.mod.json is a separate decision from the exact development pin.
 - GLFW windowing backend.
 - OpenGL renderer written from scratch.
 - Hybrid **Clustered Forward+** rendering architecture.
@@ -98,7 +100,7 @@ Remaining questions:
 2. What language/build/dependency policy should be locked before implementation?
 3. Should chunk CPU mesh generation remain vanilla initially, with Panda3D replacing upload/draw first?
 4. Which dynamic-light workloads justify the first clustered-light implementation?
-5. Which exact Fabric API build and representative mod versions form the initial compatibility test pack? See O-011.
+5. Which representative mod versions form the initial compatibility test pack against the pinned Fabric API? See O-011.
 
 The first coding milestone should not start until the remaining Phase 0 decisions and test hardware are clear.
 
