@@ -38,6 +38,7 @@ This file is the authoritative summary of confirmed project choices and decision
 
 - **O-008 — Render graph and pass scheduler:** Resolved as **D-014**. Panda3D uses a fixed, deterministic Ordered Pass Executor for the complete renderer frame. Third-party passes are allowed only at predefined extension points; core passes cannot be reordered or replaced. Resource lifetime remains with resource-management systems, and synchronization stays explicit rather than inferred by a render graph.
 - **O-005 — Fabric renderer compatibility contract:** Resolved as **D-015 and D-016**. Fabric Renderer API v1 is mandatory and Panda3D is the sole active provider. Documented Fabric event semantics are preserved; common legacy APIs receive targeted adapters; raw OpenGL is supported only at documented OPE extension points. Exact API/event verification and the compatibility test pack remain tracked in O-011.
+- **O-006 — GUI text path:** Resolved as **D-018**. Keep Minecraft font providers, text measurement/layout, ordered-text/style behavior, glyph metrics and rasterizer semantics; Panda3D replaces GPU atlas ownership/uploads and glyph drawing. Audit the exact FontStorage/GlyphAtlasTexture/RenderableGlyph upload path before selecting Mixin targets.
 
 ## Decision rules
 
