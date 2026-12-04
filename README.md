@@ -106,3 +106,8 @@ Chunk geometry lives in large Panda3D-owned GPU backing buffers divided into ind
 ## Packed chunk vertex format
 
 Chunk geometry uses a Panda3D-owned, explicitly packed **20-byte vertex** consisting of five 32-bit unsigned words. The layout is shared by CPU mesh output, batched uploads, GPU arenas, and shader decoding. Exact bit allocations, precision/ranges, attribute declarations, and shader unpacking are specified and tested before implementation; do not silently change the layout. Preserve Minecraft/Fabric model semantics, including position, UVs, light, tint/color, normals, and material/render distinctions. See D-034.
+
+
+## GPU material table
+
+Panda3D uses a GPU-side material table addressed by compact **uint16 material IDs**. Material properties are stored once in the table rather than redundantly per vertex; IDs are packed into the existing 20-byte vertex representation where per-vertex material selection is required. OpenGL 4.3+ uses an SSBO; the OpenGL 4.2 baseline uses a capability-compatible texture-buffer-backed table (or another explicitly validated 4.2 path), never an assumed SSBO. See D-035.
