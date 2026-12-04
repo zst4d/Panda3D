@@ -391,3 +391,10 @@ This is an ownership decision, not yet a verified Mixin recipe. Before implement
 Keep all GL calls on the context-owning render thread. Meshing workers may read immutable/safely captured world/model inputs and produce CPU-side data, but must not mutate GL resources. Arena allocation/reuse must be synchronized with GPU completion; use fences and explicit region ownership. MDI is available in the 4.3 tier; the 4.2 minimum requires a correct non-MDI fallback. Do not assume the depth/visibility or draw order can be simplified without parity testing.
 
 The migration should retain a vanilla diagnostic fallback until tests cover chunk rebuild storms, rapid movement, unload/reload, resource reload, translucent blocks, block entities, custom baked models, Fabric Renderer API v1 meshes, and shutdown. Benchmark mesh build CPU time, queue latency, upload bytes/time, draw submission CPU time, GPU time, memory footprint, and p95/p99 frame times.
+
+
+## 10. Dynamic-light API and selected compatibility targets — decision D-026
+
+Panda3D's selected policy is a renderer-owned lightweight Dynamic Light API, with dedicated adapters for LambDynamicLights and RyoamicLights. This is intentionally a narrow compatibility target, not a promise to support every legacy dynamic-light mod. Before adapter implementation, pin and inspect the exact supported mod versions and their public integration surfaces. Keep those integrations isolated from the renderer core.
+
+The native API should expose source lifecycle and lighting parameters, not internal GPU buffers or cluster layout. Adapters translate external light sources into Panda3D-owned CPU-side light data. Vanilla lightmap and world-light propagation remain intact; dynamic illumination is additive and does not cause chunk remeshing. Dynamic shadows are separate and optional. Define correct cleanup for removed sources, entity despawns, world unloads, and dimension changes.
