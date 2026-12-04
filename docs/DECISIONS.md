@@ -10,7 +10,7 @@ This file is the authoritative summary of confirmed project choices and decision
 | D-002 | Panda3D is a custom renderer built from scratch | Accepted | The upstream Panda3D engine is not the renderer dependency |
 | D-003 | Replace the client rendering and presentation path, not gameplay | Accepted | Long-term scope includes window/context integration, world rendering, HUD, screens and GUI drawing |
 | D-004 | Use GLFW for windowing | Accepted | Integrate with Minecraft's existing GLFW/LWJGL environment; avoid a duplicate visible window/context |
-| D-005 | Use a hybrid Forward+ rendering pipeline | Accepted | Tiled versus clustered is still open |
+| D-005 | Use a hybrid Forward+ rendering pipeline | Accepted | Clustered Forward+ selected in D-011 |
 | D-006 | Use a dedicated 2D GUI pipeline | Accepted | Shares GPU resource infrastructure with the 3D renderer |
 | D-007 | AZDO-style low-overhead OpenGL is a core design goal | Accepted | Techniques must be capability-gated and benchmarked |
 | D-008 | Implement in small, incremental stages | Accepted | Establish working checkpoints and validate each replacement surface |
