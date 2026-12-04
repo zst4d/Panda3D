@@ -1,0 +1,247 @@
+# Panda3D — Research Notes
+
+**Research snapshot:** 2026-12-04  
+**Target under investigation:** Minecraft Java 1.21.1 + Fabric  
+**Purpose:** keep version-specific facts, architectural implications, and primary references together.
+
+This is an initial research pass, not a substitute for decompiling the exact target client and tracing runtime call paths before implementation. All Minecraft API references below are for Yarn 1.21.1+build.3 unless otherwise noted.
+
+## 1. Important 1.21.1 rendering boundaries
+
+### 1.1 Blaze3D packages
+
+The Yarn 1.21.1 API overview lists **com.mojang.blaze3d.platform** and **com.mojang.blaze3d.systems** as the Blaze3D packages in this target's mapped API index.
+
+Relevant mapped classes include:
+
+- **RenderSystem** in **com.mojang.blaze3d.systems**.
+- **GlStateManager**, **GlConst**, **GlDebugInfo**, **GLX**, and **TextureUtil** in **com.mojang.blaze3d.platform**.
+
+RenderSystem is not merely a bag of GL wrappers. Its mapped API includes global matrices and shader state, a render-call recording queue, render-thread initialization/assertions, state setup, and render-call submission. Panda3D must account for these scheduling and state expectations rather than replacing only individual GL functions.
+
+GlStateManager wraps and tracks OpenGL state such as blend, cull, depth, scissor, stencil, polygon offset, texture and viewport state. A new renderer needs one coherent state owner and an explicit external-state invalidation strategy.
+
+References:
+- [Yarn 1.21.1 package overview](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/index.html)
+- [RenderSystem Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/com/mojang/blaze3d/systems/RenderSystem.html)
+- [GlStateManager Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/com/mojang/blaze3d/platform/GlStateManager.html)
+
+### 1.2 Window and context path
+
+The target's window class is **net.minecraft.client.util.Window**, outside the Blaze3D packages. Its mapped fields include a GLFW window handle, GLFW error callback, a Minecraft WindowEventHandler, fullscreen state/video mode, and separate framebuffer width/height. It exposes swapBuffers().
+
+This establishes that "replace Blaze3D" needs a broader client presentation integration: the GLFW-backed Window and its callbacks/presentation path are Minecraft client code that Panda3D must also take over or adapt.
+
+GLFW documents that its window object encapsulates both the top-level window and its OpenGL context. The same context can be current on only one thread at a time. Window size is expressed in screen coordinates, while framebuffer size is in pixels; the latter is the value for glViewport and other pixel-based rendering.
+
+References:
+- [Minecraft 1.21.1 Window Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/util/Window.html)
+- [GLFW 3.4 Window guide](https://www.glfw.org/docs/3.4/window_guide.html)
+- [GLFW context guide](https://www.glfw.org/docs/latest/context_guide.html)
+- [GLFW introduction and coordinate systems](https://www.glfw.org/docs/3.4/intro_guide.html)
+
+### 1.3 GPU-facing Minecraft client wrappers
+
+The 1.21.1 **net.minecraft.client.gl** package contains the game-side wrappers used around OpenGL objects:
+
+- **Framebuffer** has framebuffer, color/depth attachment, texture-size, and viewport fields, plus resize and bind/read/write operations.
+- **VertexBuffer** is documented as a wrapper around VBO, EBO, and VAO storage. Its upload method transfers a BuiltBuffer to the GPU.
+- The package also includes **ShaderProgram**, **GlProgramManager**, **GlUniform**, **GlTimer**, and related shader/framebuffer helpers.
+
+These are not in the 1.21.1 Blaze3D platform package, but they are part of the client GPU path and must be considered in a full replacement.
+
+References:
+- [net.minecraft.client.gl package summary](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/gl/package-summary.html)
+- [Framebuffer Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/gl/Framebuffer.html)
+- [VertexBuffer Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/gl/VertexBuffer.html)
+
+### 1.4 Geometry, render layers, and world orchestration
+
+The Minecraft 1.21.1 client render package contains several important seams:
+
+- **BufferBuilder** produces vertex data and can sort quad primitives by camera distance for translucent rendering.
+- **BufferRenderer** draws the resulting **BuiltBuffer**; its global-program path uses the shader selected by RenderSystem.
+- **RenderLayer** describes the vertex format, draw mode, shader, texture, uniforms, and GL state required for a draw, then resets state after drawing.
+- **WorldRenderer** owns substantial world-render orchestration, including terrain setup, built chunk state, a block-entity render dispatcher, frustum state, and a render method.
+- **LightmapTextureManager** maintains the 16×16 RGBA lightmap for sky/block light combinations.
+
+The practical implication is that Minecraft already has game-aware render semantics. Panda3D should translate those semantics into its own pipeline/material/batch model, rather than throwing away the meaning of render layers, vertex formats, translucency sorting, or Minecraft's lightmap.
+
+Candidate early adapter surfaces are BuiltBuffer/BufferRenderer/VertexBuffer for GPU submission, and RenderLayer for translating material and state requirements. These are candidates, not committed Mixin targets; the exact call graph and third-party injection patterns still need an audit.
+
+References:
+- [BufferBuilder Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/render/BufferBuilder.html)
+- [BufferRenderer Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/render/BufferRenderer.html)
+- [RenderLayer Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/render/RenderLayer.html)
+- [WorldRenderer Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/render/WorldRenderer.html)
+- [LightmapTextureManager Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/render/LightmapTextureManager.html)
+
+### 1.5 GUI and HUD boundary
+
+**DrawContext** is Minecraft's high-level drawing interface. Its mapped methods include fills, gradients, textured GUI sprites, and text drawing. **InGameHud** renders HUD elements using a DrawContext and the frame's tick counter.
+
+This supports a useful separation: leave screen/widget/HUD behavior and text layout in Minecraft initially, but route the drawing operations through Panda3D's dedicated 2D renderer. The renderer must preserve clipping, z/layer order, blending, atlas sampling, glyphs, item rendering, and specialized GUI drawables.
+
+References:
+- [DrawContext Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/gui/DrawContext.html)
+- [InGameHud Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/gui/hud/InGameHud.html)
+
+### 1.6 Fabric rendering events
+
+Fabric documents **WorldRenderEvents** as events invoked during **WorldRenderer.render**, with ordered phases such as START, AFTER_SETUP, BEFORE_ENTITIES, AFTER_ENTITIES, BEFORE_DEBUG_RENDER, AFTER_TRANSLUCENT, LAST, and END.
+
+These events are integration hooks, not a low-level rendering backend. If Panda3D replaces or bypasses parts of vanilla WorldRenderer, it should preserve equivalent event semantics or re-dispatch relevant callbacks deliberately. Simply relying on WorldRenderEvents will not replace Blaze3D or the Minecraft GPU path.
+
+References:
+- [Fabric 1.21.1 rendering HUD guide](https://github.com/FabricMC/fabric-docs/blob/main/versions/1.21.1/develop/rendering/hud.md)
+- [Fabric WorldRenderEvents API](https://maven.fabricmc.net/docs/fabric-api-0.115.6%2B1.21.1/net/fabricmc/fabric/api/client/rendering/v1/WorldRenderEvents.html)
+
+### 1.7 Avoid cross-version API contamination
+
+The later Yarn 1.21.11 API index includes additional Blaze3D packages such as buffers, OpenGL, pipeline, shaders, textures, and newer GPU-device/command abstractions. Those later APIs should not be assumed to exist in 1.21.1. Keep implementation research pinned to 1.21.1 and inspect the actual target jar when needed.
+
+Reference for comparison only:
+- [Yarn 1.21.11 API overview](https://maven.fabricmc.net/docs/yarn-1.21.11%2Bbuild.3/index.html)
+
+## 2. OpenGL capability findings
+
+The Khronos OpenGL Registry is the primary source for core specifications and extension specifications. Runtime code should detect the actual current context, advertised extensions, function entry points, and limits.
+
+References:
+- [Khronos OpenGL Registry](https://registry.khronos.org/OpenGL/index_gl.php)
+- [Khronos OpenGL 4.6 specification and older specifications](https://registry.khronos.org/OpenGL/specs/)
+- [Khronos extension registry](https://registry.khronos.org/OpenGL/extensions/)
+
+### 2.1 OpenGL 4.2 versus 4.3
+
+Khronos' OpenGL 4.3 announcement identifies compute shaders, shader-storage buffer objects (SSBOs), and indirect multi-draw as major 4.3 additions. These are directly relevant to GPU-driven Forward+:
+
+- Compute shaders can build per-tile/per-cluster light lists on the GPU.
+- SSBOs provide large shader-readable/writable buffers for light lists and scene data.
+- Multi-draw indirect allows multiple draw commands to be read from a buffer and issued by one API call.
+
+OpenGL 4.2 has useful capabilities, including image load/store, atomic counters, immutable texture storage, and base-instance drawing, but does not provide those three features in core. Extensions may expose additional functionality on some 4.2 contexts.
+
+Therefore:
+- Choose 4.3 as the minimum if compute + SSBO + MDI are essential to the baseline design.
+- Choose 4.2 as the minimum only if Panda3D is prepared to maintain correct alternate paths, such as CPU-built tile lists and conventional draw submission.
+- Do not conflate "GL 4.2 context" with "supports every extension first promoted after 4.2."
+
+References:
+- [Khronos: OpenGL 4.3 specification announcement](https://www.khronos.org/news/press/khronos-releases-opengl-4.3-specification-with-major-enhancements)
+- [OpenGL compute shader guide](https://wikis.khronos.org/opengl/Compute_Shader)
+- [OpenGL SSBO guide](https://wikis.khronos.org/opengl/Shader_Storage_Buffer_Object)
+- [Multi-draw indirect reference](https://wikis.khronos.org/opengl/GLAPI/glMultiDrawElementsIndirect)
+
+### 2.2 Advanced capability map
+
+| Functionality | Core promotion / extension | Notes for Panda3D |
+|---|---|---|
+| Multi-draw indirect | OpenGL 4.3 / ARB_multi_draw_indirect | Useful for batches of compatible commands; not a magic replacement for material/state grouping |
+| Compute shaders | OpenGL 4.3 / ARB_compute_shader | Candidate GPU path for tile/cluster light assignment |
+| SSBOs | OpenGL 4.3 / ARB_shader_storage_buffer_object | Candidate storage for lights, indices, and draw metadata |
+| Persistent buffer storage | OpenGL 4.4 / ARB_buffer_storage | Requires explicit range ownership, visibility handling, and fences |
+| Direct State Access | OpenGL 4.5 / ARB_direct_state_access | Reduces bind-to-edit state coupling; benchmark real impact |
+| Shader draw parameters | OpenGL 4.6 / ARB_shader_draw_parameters | Can expose draw ID/base parameters to shaders |
+| Bindless textures | ARB_bindless_texture | Optional extension; not an OpenGL 4.6 core feature and not uniformly available |
+
+References:
+- [OpenGL indirect drawing](https://wikis.khronos.org/opengl/Vertex_Rendering)
+- [OpenGL buffer streaming and persistent mapping](https://wikis.khronos.org/opengl/Buffer_Object_Streaming)
+- [OpenGL buffer object / persistent mapping](https://wikis.khronos.org/opengl/Buffer_Object)
+- [Direct State Access](https://wikis.khronos.org/opengl/Direct_State_Access)
+- [Bindless textures](https://wikis.khronos.org/opengl/Bindless_Texture)
+- [Shader draw built-in variables](https://wikis.khronos.org/opengl/Built-in_Variable_%28GLSL%29)
+
+### 2.3 Persistent mapping is not synchronization-free
+
+The OpenGL wiki's buffer-streaming guidance explains that persistent mapping avoids repeated map/unmap operations, but makes the application responsible for synchronizing CPU writes and GPU reads/writes. A ring with multiple regions and per-region fences is a common pattern. Non-coherent mappings need explicit flushes; coherent visibility does not make overlapping CPU/GPU access safe.
+
+Panda3D should:
+- Keep a persistent mapped path optional behind buffer-storage support.
+- Track each subrange's in-flight use.
+- Fence submitted work before a range can be overwritten.
+- Preserve a fallback upload path such as orphaning/range mapping plus synchronization.
+- Measure wait time and driver behavior on each supported class of GPU.
+
+Reference:
+- [OpenGL Wiki: Buffer Object Streaming](https://wikis.khronos.org/opengl/Buffer_Object_Streaming)
+
+### 2.4 Bindless textures need special caution
+
+The OpenGL wiki describes bindless texture handles as a way to reference textures in shaders without repeatedly binding them through context state. However, bindless texture is an optional extension, not core OpenGL functionality. The wiki also notes that texture/sampler state becomes immutable after handles are created and that incorrect handle use can have severe consequences.
+
+Use texture atlases/arrays and ordinary sampler binding as the portable path. Treat bindless as an opt-in capability to benchmark, not a required baseline.
+
+Reference:
+- [OpenGL Wiki: Bindless Texture](https://wikis.khronos.org/opengl/Bindless_Texture)
+
+## 3. Forward+ research
+
+### 3.1 Tiled Forward+
+
+The paper "Tiled Shading" by Olsson and Assarsson describes tiled forward shading as a way to bring tiled light management into a forward renderer. The authors note the simplicity of the approach and its ability to retain forward-rendering benefits such as straightforward transparency and full-screen antialiasing.
+
+This supports tiled Forward+ as a sensible first prototype, but the paper's results are not a guarantee for Minecraft's geometry, lightmap, driver, or modded-light workloads.
+
+Reference:
+- [Tiled Shading — Journal of Graphics, GPU, and Game Tools](https://www.tandfonline.com/doi/abs/10.1080/2151237X.2011.621761)
+
+### 3.2 Clustered Forward+
+
+"Clustered Deferred and Forward Shading" by Olsson, Billeter, and Assarsson groups view samples by 3D properties including position/depth, rather than only 2D screen position. The research reports more precise mapping of lights to view samples and better worst-case behavior in scenes with high-frequency geometry and large depth discontinuities.
+
+That is relevant to voxel scenes, but clustered shading also adds a depth partition and more implementation complexity. Panda3D must benchmark tile dimensions, depth slicing, list memory, overflow handling, and GPU cost on real Minecraft worlds.
+
+References:
+- [Chalmers research record](https://research.chalmers.se/en/publication/161725)
+- [Eurographics Digital Library record](https://diglib.eg.org/items/6342d4d6-5220-4376-a5c6-a153058f4a3c)
+
+### 3.3 Vanilla Minecraft lighting is not a many-point-light scene
+
+The 1.21.1 LightmapTextureManager documentation explicitly describes a 16×16 RGBA texture for sky-light and block-light combinations. The Forward+ light list therefore serves dynamic lights or renderer-supported extensions; it does not replace the base Minecraft lightmap.
+
+This should influence the scope of the first Forward+ prototype. If the vanilla workload has few/no point lights, building a costly light-culling pass may not improve frame time. Preserve vanilla lighting first, then measure optional/modded dynamic-light use cases.
+
+Reference:
+- [Minecraft 1.21.1 LightmapTextureManager Javadoc](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/client/render/LightmapTextureManager.html)
+
+## 4. AZDO research
+
+The GDC session "Approaching Zero Driver Overhead in OpenGL" (2014) is a useful foundational overview featuring speakers from AMD, Intel, and NVIDIA. It discusses techniques intended to reduce CPU and driver submission overhead.
+
+AZDO is a collection of design patterns:
+- Reduce per-object API calls and redundant state changes.
+- Batch compatible draw work.
+- Use indirect command buffers where the data layout permits it.
+- Keep GPU resources resident and manage updates predictably.
+- Avoid hidden synchronization and blocking operations.
+- Measure CPU submission cost separately from GPU execution cost.
+
+The GDC session description's high performance claims are not Panda3D performance predictions. Benchmark the actual Minecraft 1.21.1 workload on supported drivers.
+
+Reference:
+- [GDC Vault: Approaching Zero Driver Overhead in OpenGL](https://www.gdcvault.com/play/1020791/)
+
+## 5. Platform compatibility warning
+
+GLFW's FAQ states that macOS supports OpenGL core contexts only up to 4.1. Apple documents the 4.1 core profile as its highest OpenGL profile constant. A 4.2 or 4.3 minimum therefore excludes standard macOS OpenGL contexts.
+
+This is a product decision, not a technical detail to hide. Before choosing the baseline, define whether macOS is unsupported by design and define the Windows/Linux GPU support matrix. If macOS support is required, the OpenGL baseline would need to be lower or a different platform strategy.
+
+Mojang's 2021 technical note announced the move to an OpenGL 3.2 core profile. That is a useful historical reminder that Panda3D's proposed 4.2/4.3 requirement is stricter than the original rendering API floor, rather than something guaranteed by the game itself.
+
+References:
+- [GLFW FAQ — macOS OpenGL versions](https://www.glfw.org/faq)
+- [Apple OpenGL profiles](https://developer.apple.com/documentation/appkit/opengl-profiles)
+- [Mojang technical note: OpenGL 3.2 core profile](https://feedback.minecraft.net/hc/en-us/articles/360057761252-Minecraft-Java-Edition-Snapshot-21w10a)
+
+## 6. Research conclusions and next experiments
+
+1. Map the exact 1.21.1 render loop and all GL call sites that must be owned or adapted.
+2. Decide whether the project's minimum is 4.2 with fallback paths or 4.3 with compute/SSBO/MDI as core functionality.
+3. Define whether macOS is explicitly out of scope.
+4. Build a small tiled and/or clustered light-list prototype only after establishing a representative dynamic-light workload.
+5. Test a persistent upload ring against a correct fallback on more than one driver.
+6. Treat RenderSystem, GlStateManager, Window, Framebuffer, VertexBuffer, BufferRenderer, RenderLayer, WorldRenderer, DrawContext, and InGameHud as the initial 1.21.1 audit list—not as a final Mixin list.
+7. Preserve Fabric event and mod-facing semantics wherever the new renderer bypasses vanilla rendering paths.
