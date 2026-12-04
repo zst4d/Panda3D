@@ -16,7 +16,8 @@ Before making changes, read:
 - Replace rendering and presentation, not gameplay or simulation.
 - Full replacement is the long-term end state; implement small pieces one at a time.
 - GLFW is the chosen windowing backend.
-- The selected rendering direction is hybrid Forward+; tiled versus clustered remains open.
+- The selected rendering direction is hybrid Clustered Forward+.
+- Use a lightweight Ordered Pass Executor (OPE), not a render graph: fixed deterministic core order, predefined third-party extension points, and no arbitrary core-pass reordering.
 - GUI drawing uses a dedicated 2D pipeline sharing GPU resource infrastructure.
 - AZDO is a design goal, not evidence that a particular extension is faster on all drivers.
 
@@ -41,6 +42,7 @@ Before making changes, read:
 
 - Keep changes small and independently testable.
 - Prefer a small number of clear modules over broad frameworks or abstraction layers without a concrete benefit.
+- Do not add render-graph compilation, automatic pass reordering, or inferred resource dependencies; OPE synchronization is explicit.
 - Preserve Minecraft's render-data semantics, including vertex formats, render-layer state, translucency, lightmap values, GUI clipping, and resource reload behavior.
 - Keep the vanilla path available while early integration is unstable.
 - Add diagnostics for capability detection and GL errors.
