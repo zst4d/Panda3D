@@ -56,3 +56,8 @@ MIT. See [LICENSE](LICENSE).
 ## Chunk geometry ownership
 
 Panda3D takes ownership of the chunk-building pipeline, including a custom SectionRenderDispatcher/meshing-worker replacement. Worker threads produce Panda3D-owned compact mesh data; completed meshes are uploaded into compact GPU vertex arenas and submitted through batched multi-draw-indirect paths where capabilities permit. Minecraft remains authoritative for world/chunk state and block/model semantics.
+
+
+## Dynamic lighting
+
+Panda3D provides its own lightweight Dynamic Light API as the primary interface for dynamic illumination. Dedicated compatibility adapters are planned for LambDynamicLights and RyoamicLights. Other legacy dynamic-light systems are not supported by default; additional adapters require explicit evaluation. Vanilla sky/block lightmap semantics remain authoritative, and dynamic lights are evaluated separately through Clustered Forward+ without triggering chunk remeshing or vanilla light propagation.
