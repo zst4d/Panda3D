@@ -660,3 +660,27 @@ Implementation constraints:
 - If the GL context is lost or unavailable, do not issue GL deletion calls against an invalid context. Follow a documented context-loss teardown path and report resources that could not be explicitly released; do not pretend the queue drained normally.
 
 Applies to chunk vertex arenas, retired reload generations, textures, buffers, shader/program objects, and other context-owned GPU allocations. CPU-only resources follow their ordinary owning-scope lifetime and do not need GPU fences.
+
+
+## Generation-tagged meshing jobs — D-030
+
+Every chunk meshing job and its result carries an immutable world-generation identifier, in addition to any section/rebuild revision needed to distinguish successive rebuilds of the same section. The active world generation is advanced or invalidated on world unload, world replacement, and other transitions that make prior world work obsolete.
+
+Job lifecycle:
+1. Capture the active world-generation ID and section/rebuild revision when scheduling the job.
+2. Queued jobs from invalidated generations are cancelled before execution where possible.
+3. Running workers perform CPU-only meshing and periodically check a cooperative cancellation/validity token at safe boundaries (for example between model/section batches and before publishing the completed result). Do not forcibly interrupt a worker in the middle of unsafe state mutation.
+4. On completion, validate both the world-generation ID and section/rebuild revision before placing the result on the upload queue.
+5. Validate again on the render thread immediately before upload/publication; reject and release CPU-side data for any stale result.
+6. Only current, valid results may allocate/update GPU arena ranges. All GL calls and GPU uploads remain on the context-owning render thread.
+
+Invariants:
+- Workers never read mutable world state without the required snapshot/ownership guarantees. Capture immutable inputs or use the supported Minecraft world/model access path; do not assume arbitrary world access is thread-safe.
+- Generation IDs must not be reused in a way that allows an old result to appear current (use a sufficiently wide monotonic counter or an equivalent non-repeating token for the process lifetime).
+- A section rebuild revision prevents an older job for the same section from overwriting a newer result within the same world generation.
+- Cancellation is an optimization; stale-result validation is the correctness boundary. Even if cancellation arrives too late or a worker finishes, its result must still be rejected.
+- Rejected CPU results and their temporary allocations are released through ordinary CPU ownership. They must not create GPU allocations.
+- Shutdown stops scheduling, invalidates outstanding generations, cancels queued work, cooperatively quiesces running workers, then drains render-thread cleanup before renderer/context teardown.
+- Job scheduling, priority, and cancellation must not compromise deterministic publication rules or the OPE's render-thread ownership.
+
+This model applies to chunk meshing and any future asynchronous world-derived CPU tasks. It complements D-027 lifecycle ownership and D-029 fence-guarded GPU retirement: generation validation prevents obsolete work from becoming live, while GPU fences protect resources already submitted to the GPU.
