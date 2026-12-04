@@ -77,3 +77,5 @@ undefined
 - O-011 compatibility tests: use the six-category matrix in docs/ROADMAP.md. Pin exact mod/config versions; report pass/fail/partial/unsupported, not blanket compatibility. Run GL 4.2 and 4.3+ paths separately. Keep LambDynamicLights and RyoamicLights in separate profiles. Adapters feed common CPU-side light data, never SSBO internals. Do not assume reverse-Z is implemented.
 
 - Resource ownership (D-027): use the four explicit scopes Context, Renderer, World, and Reload. Every resource has one authoritative owner and one cleanup path. GL work stays on the context-owning render thread; workers are CPU-only. Never destroy Minecraft's GLFW window or terminate GLFW.
+
+- Transactional reloads (D-028): never mutate live resources incrementally. Build and validate a complete candidate generation separately; atomically publish at a safe frame boundary. On failure, discard the candidate, retain the old generation, and report the error. Retire old resources only after their final GPU use completes.
