@@ -76,3 +76,8 @@ Panda3D uses four explicit resource scopes: Context, Renderer, World, and Reload
 ## Transactional resource reloads
 
 Resource reloads are transactional: build and validate a complete replacement generation in isolation, publish it atomically at a safe frame boundary, and retain the old generation until its last GPU use completes. On failure, discard the candidate, keep the old generation active, and report the error. See D-028.
+
+
+## Deferred GPU resource retirement
+
+Panda3D uses a fence-guarded deferred GPU resource retirement queue. Retired resources are no longer assigned new work, but are destroyed or recycled only after a GPU fence covering their final use signals. Normal rendering must not block waiting for retirement. See D-029.
