@@ -26,7 +26,8 @@ This is a staged plan, not a promise that every item will be implemented exactly
 - [x] Make Fabric Renderer API v1 mandatory and designate Panda3D as the active renderer provider.
 - [x] Pin Fabric API `0.116.18+1.21.1` as the development/test baseline; require explicit review and tests for upgrades.
 - [x] Define Fabric event, legacy API, and controlled direct-GL compatibility tiers.
-- [ ] Audit the exact pinned Renderer API v1 surface, Indigo exclusion/initialization, event contexts, and representative mod compatibility.
+- [x] Keep Minecraft's text/font semantics and replace Panda3D's glyph-atlas GPU storage and draw path.
+- [ ] Audit the exact pinned Renderer API v1 surface, Indigo exclusion/initialization, event contexts, representative mod compatibility, and the 1.21.1 glyph upload seam.
 - [ ] Sign off on the first implementation milestone.
 
 **Exit criteria:** scope, baseline, initial integration strategy, and test hardware are clear enough to implement the bootstrap without guessing.
@@ -96,9 +97,11 @@ This is a staged plan, not a promise that every item will be implemented exactly
 - Orthographic 2D transforms and coordinate scaling.
 - Solid quads, gradients, textured quads, texture atlas handling.
 - Alpha blending, scissor/clip stack, and draw ordering.
-- Text glyph texture upload and rendering adapter.
+- Preserve Minecraft TextRenderer/TextHandler layout, font-provider selection, glyph metrics, and supported rasterizer semantics.
+- Replace GPU glyph-atlas storage and upload through Panda3D-owned textures; verify FontStorage/GlyphAtlasTexture/RenderableGlyph call paths first.
+- Route TextRenderer's final glyph geometry into the Panda3D 2D command path and batch compatible glyphs.
 - Route a small, selected set of Minecraft DrawContext operations through Panda3D.
-- Test screen GUI and HUD without changing their gameplay/input behavior.
+- Test text formatting, Unicode, resource-pack fonts, right-to-left scripts, colored glyphs, GUI clipping, and font/resource reloads without changing screen or input behavior.
 
 **Exit criteria:** a selected menu and HUD subset renders correctly through Panda3D, including text, clipping, scaling, and resource reload.
 
