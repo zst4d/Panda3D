@@ -14,23 +14,22 @@ This file is the authoritative summary of confirmed project choices and decision
 | D-006 | Use a dedicated 2D GUI pipeline | Accepted | Shares GPU resource infrastructure with the 3D renderer |
 | D-007 | AZDO-style low-overhead OpenGL is a core design goal | Accepted | Techniques must be capability-gated and benchmarked |
 | D-008 | Implement in small, incremental stages | Accepted | Establish working checkpoints and validate each replacement surface |
+| D-009 | OpenGL 4.2 Core is the hard minimum; prefer 4.5, then 4.3 | Accepted | Request 4.5 → 4.3 → 4.2 Core; 4.2 needs fallbacks for compute/SSBO/MDI |
+| D-010 | Support Windows and Linux; exclude macOS | Accepted | macOS's OpenGL ceiling is 4.1, below the required floor |
+| D-011 | Use clustered Forward+ | Accepted | GPU-driven cluster/light-list work targets lower CPU overhead; it does not eliminate CPU work |
+| D-012 | Preserve Minecraft's Window lifecycle and hook GLFW context creation | Accepted | Mixin the existing glfwCreateWindow call site; do not create a second window |
+| D-013 | Use high-level world/GUI interception with a thin legacy compatibility shim | Accepted | Fast paths at LevelRenderer and Yarn 1.21.1 DrawContext; adapt BufferBuilder/RenderSystem where feasible |
 
-## Open decisions
-
-These are intentionally not settled yet.
+## Remaining open decisions
 
 | ID | Question | Options / evidence needed | Current guidance |
 |---|---|---|---|
-| O-001 | Minimum OpenGL version | 4.2 vs 4.3; define target OS and GPU matrix | 4.3 makes compute + SSBO + MDI core. 4.2 needs fallback paths. A 4.2/4.3 target also excludes macOS's documented maximum of OpenGL 4.1. |
-| O-002 | Forward+ light assignment | Tiled vs clustered | Prototype both only if the measured dynamic-light workload justifies it; clustered has stronger depth discrimination but more complexity. |
-| O-003 | GLFW window ownership | Reuse/adopt Minecraft's existing GLFW window handle vs create a new GLFW window as Panda3D owner | Prefer adopting the existing handle first. Never create a second window/context merely to prove Panda3D can render. |
-| O-004 | Exact Minecraft render interception boundary | Preserve high-level Minecraft render-data producers vs progressively replace more of their orchestration | Audit the 1.21.1 call graph before selecting Mixin targets. |
-| O-005 | Fabric renderer compatibility | Implement relevant Fabric Renderer API contracts, event re-dispatch, adapters, or a deliberately limited compatibility policy | Do not treat WorldRenderEvents as a complete backend interface. |
-| O-006 | GUI text path | Keep Minecraft text layout/glyph data and replace GPU drawing, or replace more of the glyph raster/upload path | Start by separating text layout/content from glyph GPU storage and drawing. |
-| O-007 | Language and build/dependency policy | Confirm the implementation language and permitted dependencies | Use Minecraft's bundled LWJGL/GLFW/OpenGL bindings where practical; do not add native dependencies without a concrete need. |
-| O-008 | Render graph and pass scheduler | Explicit render graph vs simpler ordered pass executor | Keep the initial implementation small; introduce a graph when resource lifetime/dependencies justify it. |
-| O-009 | Chunk geometry ownership | Keep Minecraft's CPU mesh generation and replace upload/draw first, or replace more of chunk build submission | Preserve vanilla mesh semantics initially; measure rebuild and upload costs before redesigning them. |
-| O-010 | Vanilla lighting and modded dynamic lights | Preserve lightmap-only path, optional dynamic lights, or a broader lighting extension interface | Preserve 1.21.1's sky/block lightmap exactly; add Forward+ light lists for actual dynamic lights, not as a substitute for the lightmap. |
+| O-005 | Exact Fabric renderer compatibility contract | Identify relevant Fabric Renderer API contracts, event re-dispatch, adapters, and unsupported paths | Preserve semantic events where possible; do not treat WorldRenderEvents as a complete backend interface |
+| O-006 | GUI text path | Keep Minecraft text layout/glyph data and replace GPU drawing, or replace more of the glyph raster/upload path | Start by separating text layout/content from glyph GPU storage and drawing |
+| O-007 | Language and build/dependency policy | Confirm implementation language and permitted dependencies | Use Minecraft's bundled LWJGL/GLFW/OpenGL bindings where practical; avoid native dependency bloat |
+| O-008 | Render graph and pass scheduler | Explicit render graph vs simpler ordered pass executor | Keep the initial implementation small; introduce a graph when resource lifetime/dependencies justify it |
+| O-009 | Chunk geometry ownership | Keep Minecraft's CPU mesh generation and replace upload/draw first, or replace more of chunk build submission | Preserve vanilla mesh semantics initially; measure rebuild and upload costs before redesigning them |
+| O-010 | Vanilla lighting and modded dynamic lights | Preserve lightmap-only path, optional dynamic lights, or a broader lighting extension interface | Preserve 1.21.1's sky/block lightmap exactly; clustered lists serve actual dynamic lights, not as a substitute for the lightmap |
 
 ## Decision rules
 
