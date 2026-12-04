@@ -96,3 +96,8 @@ Chunk meshing runs on a bounded pool of long-lived workers with priority schedul
 ## Batched asynchronous chunk uploads
 
 Completed CPU meshes enter a bounded, priority-aware upload queue. The render thread validates each result again and drains uploads in batches under a configurable per-frame byte/time budget, grouping compatible work to reduce submission overhead without monopolizing a frame. Workers never call OpenGL. Queue memory is bounded with backpressure, stale-result rejection, and per-section coalescing. Upload completion is distinct from GPU completion: arena ranges remain protected by D-029 fences until their final GPU use has completed. OpenGL 4.2 has a correct fallback; persistent mapping and newer upload paths are capability-gated. See D-032.
+
+
+## Suballocated GPU vertex arenas
+
+Chunk geometry lives in large Panda3D-owned GPU backing buffers divided into independently managed allocation ranges. Sections own ranges, not whole GL buffers. Rebuilds publish replacement ranges without overwriting geometry that may still be in flight; old ranges return to the allocator only after D-029 retirement fences signal. Arena growth must preserve existing live allocations, and allocator behavior must account for fragmentation, alignment, and bounded memory. See D-033.
