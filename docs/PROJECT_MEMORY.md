@@ -177,3 +177,8 @@ Store chunk geometry in large Panda3D-owned GPU backing buffers with independent
 ## Confirmed packed chunk vertex decision (D-034)
 
 Use an explicitly packed Panda3D-owned chunk vertex format of exactly 20 bytes per vertex: five 32-bit unsigned words. This is the shared CPU mesh, upload, GPU arena, GL attribute, and shader decode contract. Before implementation, define a versioned 160-bit field schema with bit offsets/widths, signedness, quantization/precision bounds, reserved bits, byte order, GL integer/float attribute semantics, and matching GLSL unpacking. Preserve position, UV, block/sky light, color/tint, normals, and required material/render semantics. Do not silently drop fields or alter stride/bit assignments. Add pack/unpack boundary tests and GL 4.2 GPU validation. The 20-byte stride is accepted; exact bit allocation remains to be specified. Design decision, not implemented yet.
+
+
+## Confirmed GPU material table decision (D-035)
+
+Panda3D owns a GPU-side material table addressed by compact uint16 material IDs. Store material properties once in the table; pack IDs into the existing D-034 20-byte/five-uint32 vertex format where per-vertex selection is needed. Do not add a sixth word or increase stride; coordinate exact bits with D-034's pending schema. GL 4.3+ uses an SSBO. Core GL 4.2 has no SSBO, so the baseline requires a validated fallback, with texture buffer object preferred. Keep the logical schema equivalent across paths. Define reserved IDs, capacity/exhaustion, bounds checks, update publication, generation/lifetime and fence-safe reuse; never reuse an ID while old geometry or draws can reference it. Separate table data from pipeline state and preserve translucent ordering. Accepted architecture, not implemented yet.
