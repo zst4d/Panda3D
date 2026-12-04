@@ -534,3 +534,20 @@ Use GitHub Actions with JDK 21 (Temurin) and the committed Gradle Wrapper. CI sh
 5. Upload only the remapped distributable JAR and useful test reports.
 
 Build CI is not a substitute for Windows/Linux OpenGL runtime testing. GPU and frame-time validation requires suitable graphics runners or manual hardware testing.
+
+## 15. Chunk geometry ownership and meshing
+
+Panda3D takes over chunk mesh construction as well as GPU upload and draw submission. The intended integration is a custom replacement/adapter for Minecraft 1.21.1's SectionRenderDispatcher and its meshing-worker pipeline, feeding Panda3D-owned compact mesh output directly into compact GPU vertex arenas.
+
+Ownership boundaries:
+- Minecraft remains authoritative for chunk/world data, block states, model definitions, baked-model semantics, and resource-pack content.
+- Panda3D owns scheduling and execution of section mesh builds, the CPU-side mesh representation, mesh upload, arena allocation/reclamation, and chunk draw submission.
+- Worker threads perform CPU-only extraction/meshing and write isolated completed results. OpenGL calls and GPU resource mutation remain on the context-owning render thread.
+- Completed mesh results carry enough section/version identity to reject stale work after chunk changes, unloads, world changes, or resource reloads.
+- Compact mesh layouts must preserve required vertex attributes, render-layer/material distinctions, lightmap values, tint, normals, overlay data, translucency ordering, and Fabric Renderer API v1 mesh/material semantics.
+- GPU arena ranges cannot be reused until queued GPU reads have completed; use explicit fences/ring-region ownership rather than broad blocking waits.
+- Multi-draw indirect is a capability fast path (4.3+); the 4.2 baseline must retain a correct submission fallback.
+
+Do not assume the vanilla SectionRenderDispatcher can be replaced safely by changing one method. Audit its constructor/lifecycle, task priority and cancellation, worker ownership, rebuild scheduling, upload handoff, section visibility state, resource reload behavior, and shutdown. Keep Minecraft's world/chunk state authoritative and preserve compatibility with Fabric Renderer API v1 and supported world-render events. Implement in small stages with a vanilla diagnostic fallback until parity is demonstrated.
+
+The exact Mixin boundary and worker design remain implementation research items; the ownership decision itself is settled.
