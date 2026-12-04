@@ -188,3 +188,18 @@ Implementation milestones:
 5. Integrate custom section scheduling and validate parity against vanilla across chunk rebuilds, unloads, resource reloads, translucent geometry, and modded models.
 
 **Exit criteria:** no missing/stale geometry under stress; correct resource lifetime and synchronization; Fabric Renderer API v1 model compatibility; correct 4.2 fallback and MDI fast path; measurable CPU submission/build/upload results; vanilla fallback remains available during development.
+
+
+## O-010 resolution — Lighting ownership and dynamic-light integrations
+
+**Resolved by D-026:** preserve vanilla sky/block lightmap semantics and use Clustered Forward+ for additional dynamic illumination. Panda3D owns a lightweight Dynamic Light API as the primary interface. Implement dedicated compatibility adapters for LambDynamicLights and RyoamicLights; do not promise blanket compatibility with every legacy dynamic-light mod.
+
+Implementation milestones:
+1. Define the minimal public light lifecycle/API and world/dimension/source invalidation rules.
+2. Implement native light collection and common CPU-side light data consumed by both GL 4.2 and 4.3+ paths.
+3. Implement clustered assignment and forward shading without a mandatory depth prepass.
+4. Implement LambDynamicLights adapter against a pinned/tested version.
+5. Implement RyoamicLights adapter against a pinned/tested version.
+6. Verify source removal, dimension changes, world unload, radius/intensity updates, and adapter absence/failure behavior.
+
+Dynamic shadows remain a separate optional roadmap item. Dynamic lights must not trigger chunk remeshing or vanilla light propagation.
