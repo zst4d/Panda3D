@@ -81,3 +81,5 @@ undefined
 - Transactional reloads (D-028): never mutate live resources incrementally. Build and validate a complete candidate generation separately; atomically publish at a safe frame boundary. On failure, discard the candidate, retain the old generation, and report the error. Retire old resources only after their final GPU use completes.
 
 - GPU lifetime (D-029): use the fence-guarded deferred GPU resource retirement queue. Never destroy/reuse a retired allocation until a fence covering its final GPU use signals. Do not block normal rendering while polling. Batch retirements behind shared submission/frame fences where practical; avoid one fence per resource.
+
+- Meshing job lifecycle (D-030): tag every job/result with its world-generation ID. World unload/switch advances or invalidates the generation; queued old-generation jobs are cancelled, running jobs cooperatively check cancellation, and stale results are rejected before upload/publication. Workers are CPU-only and must never issue GL calls or upload directly.
