@@ -49,6 +49,7 @@ Before making changes, read:
 - Do not add render-graph compilation, automatic pass reordering, or inferred resource dependencies; OPE synchronization is explicit.
 - Preserve Minecraft's render-data semantics, including vertex formats, render-layer state, translucency, lightmap values, GUI clipping, and resource reload behavior.
 - Keep Fabric Renderer API v1 independent of Panda3D's private GPU layouts; adapt API mesh/material/model semantics into internal types without leaking the vertex format.
+- Preserve Minecraft's font-provider and text-layout semantics. Panda3D owns glyph-atlas GPU storage/uploads and final glyph drawing; verify the 1.21.1 FontStorage/GlyphAtlasTexture/RenderableGlyph path before targeting Mixins.
 - Keep the vanilla path available while early integration is unstable.
 - Add diagnostics for capability detection and GL errors.
 - Measure CPU submission, GPU time, p50/p95/p99/max frame times, allocations, upload volume, and synchronization stalls. Do not report FPS alone.
