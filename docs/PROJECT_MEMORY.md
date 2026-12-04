@@ -22,6 +22,11 @@ Panda3D is a custom OpenGL renderer being written from scratch as a Fabric mod f
 - GLFW windowing backend.
 - OpenGL renderer written from scratch.
 - Hybrid **Clustered Forward+** rendering architecture.
+- Use a lightweight **Ordered Pass Executor (OPE)** for the complete Panda3D frame; do not start with a render graph.
+- OPE executes core passes in a fixed, deterministic order. Optional passes may be skipped, but extensions cannot replace or reorder core passes.
+- Third-party mods may register passes only at predefined extension points; extensions execute deterministically within each point and receive a constrained render context.
+- OPE coordinates frame setup through world rendering, GUI, and presentation; the existing Window adapter still owns GLFW lifecycle and performs the actual swap.
+- GPU resource lifetime belongs to dedicated resource systems; pass synchronization/barriers are explicit rather than inferred by a graph.
 - OpenGL 4.2 Core is the hard minimum; request 4.5 Core first, then 4.3 Core, then 4.2 Core.
 - OpenGL 4.5 is preferred; 4.3 is the recommended tier for compute shaders, SSBOs, and multi-draw indirect.
 - Windows and Linux are supported; macOS is explicitly out of scope.
@@ -80,7 +85,7 @@ The 1.21.1 mapping layout means the replacement boundary crosses several package
 
 **Current phase: Phase 0 — Brainstorming and research.**
 
-Confirmed: OpenGL tiers, supported operating systems, clustered Forward+, Window lifecycle/context hook, and high-level world/GUI interception strategy.
+Confirmed: OpenGL tiers, supported operating systems, clustered Forward+, Window lifecycle/context hook, high-level world/GUI interception strategy, and OPE with bounded third-party extension points.
 
 Remaining questions:
 1. What compatibility promises should be made for Fabric renderer APIs, WorldRenderEvents, and mods issuing direct GL calls?
