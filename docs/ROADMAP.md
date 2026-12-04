@@ -308,3 +308,17 @@ Implementation/audit checklist:
 - [ ] Keep upload submission distinct from GPU completion; use D-029 fences for arena reuse and retirement after final GPU use.
 - [ ] Instrument queue depth/bytes, wait time, batch sizes, upload volume/time, budget overruns, stale/coalesced work, and visible upload latency.
 - [ ] Stress-test chunk rebuild bursts, rapid movement, reloads, constrained memory, and both GL 4.2 and newer capability paths; measure p50/p95/p99/max frame times.
+
+
+## Suballocated GPU vertex arenas — D-033 accepted
+
+- [ ] Define arena allocation handles and metadata: backing arena, offset, size/capacity, alignment, section/world generation and rebuild revision.
+- [ ] Implement a simple free-range allocator with splitting and adjacent-range coalescing; benchmark before considering buddy/slab/hybrid alternatives.
+- [ ] Allocate replacement ranges for section rebuilds; never overwrite currently published or in-flight geometry.
+- [ ] Publish a replacement section allocation set atomically only after all required uploads succeed; retain old drawable geometry on partial failure.
+- [ ] Retire replaced ranges through D-029 and reuse only after the covering fence signals.
+- [ ] Add arena growth that preserves all existing live allocation handles and data; define routing for new allocations across arena generations.
+- [ ] Define a hard memory budget and safe exhaustion/backpressure behavior; never overwrite live ranges.
+- [ ] Track fragmentation, free/live/retired bytes, allocation distribution, high-water marks, growth, failures, and delayed reclamation.
+- [ ] Test variable-size rebuild churn, fragmentation/coalescing, world switches, reloads, pending fences, memory pressure, and shutdown.
+- [ ] Verify GL 4.2 storage/update and non-MDI fallback independently from optional persistent mapping/MDI paths.
