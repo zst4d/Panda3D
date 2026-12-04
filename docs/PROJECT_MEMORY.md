@@ -91,9 +91,8 @@ Remaining questions:
 1. What compatibility promises should be made for Fabric renderer APIs, WorldRenderEvents, and mods issuing direct GL calls?
 2. Which text layout/glyph infrastructure should remain Minecraft-owned initially?
 3. What language/build/dependency policy should be locked before implementation?
-4. Should the first render scheduler be a simple ordered pass executor or an explicit render graph?
-5. Should chunk CPU mesh generation remain vanilla initially, with Panda3D replacing upload/draw first?
-6. Which dynamic-light workloads justify the first clustered-light implementation?
+4. Should chunk CPU mesh generation remain vanilla initially, with Panda3D replacing upload/draw first?
+5. Which dynamic-light workloads justify the first clustered-light implementation?
 
 The first coding milestone should not start until the remaining Phase 0 decisions and test hardware are clear.
 
