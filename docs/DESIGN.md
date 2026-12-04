@@ -551,3 +551,18 @@ Ownership boundaries:
 Do not assume the vanilla SectionRenderDispatcher can be replaced safely by changing one method. Audit its constructor/lifecycle, task priority and cancellation, worker ownership, rebuild scheduling, upload handoff, section visibility state, resource reload behavior, and shutdown. Keep Minecraft's world/chunk state authoritative and preserve compatibility with Fabric Renderer API v1 and supported world-render events. Implement in small stages with a vanilla diagnostic fallback until parity is demonstrated.
 
 The exact Mixin boundary and worker design remain implementation research items; the ownership decision itself is settled.
+
+
+## 16. Dynamic-light API and compatibility
+
+Panda3D owns a lightweight Dynamic Light API. This is the primary interface for registering, updating, and removing dynamic light sources. The API feeds Panda3D's own light collection, cluster assignment, GPU data upload, and forward shading path; it must not expose renderer-internal GPU layouts as a public contract.
+
+Compatibility policy:
+- Provide a dedicated adapter for LambDynamicLights.
+- Provide a dedicated adapter for RyoamicLights.
+- Do not attempt blanket compatibility with every historical dynamic-light mod.
+- Additional integrations require explicit demand, an API audit, and a dedicated adapter rather than expanding the core API around legacy assumptions.
+- Vanilla sky/block lighting and lightmap semantics remain intact. Dynamic lights add illumination; they do not replace vanilla light propagation or trigger chunk remeshing.
+- Dynamic shadows remain a separate optional feature and are not implied by registering a dynamic light.
+
+Keep the native API small and lifecycle-safe. Define registration/update/removal semantics, source identity, world/dimension lifetime, and invalidation on entity/source removal or world changes before implementation. Compatibility adapters translate external mod light descriptions into Panda3D-owned light data; they do not let external mods own cluster buffers or the renderer's GPU representation.
