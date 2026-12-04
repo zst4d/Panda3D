@@ -103,9 +103,10 @@ The 1.21.1 mapping layout means the replacement boundary crosses several package
 Confirmed: OpenGL tiers, supported operating systems, clustered Forward+, Window lifecycle/context hook, high-level world/GUI interception strategy, OPE with bounded third-party extension points, mandatory Fabric Renderer API v1, and the tiered Fabric/legacy/direct-GL compatibility policy.
 
 Remaining questions:
-1. Should chunk CPU mesh generation remain vanilla initially, with Panda3D replacing upload/draw first?
-2. Which dynamic-light workloads justify the first clustered-light implementation?
-3. Which representative mod versions form the initial compatibility test pack against the pinned Fabric API, and what exact font integration path passes the compatibility fixtures? See O-011.
+1. Which dynamic-light workloads justify the first clustered-light implementation?
+2. Which representative mod versions form the initial compatibility test pack against the pinned Fabric API, and what exact font integration path passes the compatibility fixtures? See O-011.
+
+Chunk geometry ownership is no longer open: D-025 selects a custom SectionRenderDispatcher/meshing-worker replacement.
 
 The first coding milestone should not start until the remaining Phase 0 decisions and test hardware are clear.
 
@@ -121,3 +122,8 @@ The first coding milestone should not start until the remaining Phase 0 decision
 8. Never claim an optimization is faster without repeatable measurements. Track p50/p95/p99/max frame time, CPU submission, GPU time, allocations, uploads, and synchronization stalls.
 9. Update this memory, the decision log, and roadmap when a confirmed design decision or phase status changes.
 10. Avoid dependency and abstraction bloat. Use Minecraft's existing LWJGL/GLFW environment where practical and justify any added native/runtime dependency.
+
+
+## Confirmed chunk geometry decision (D-025)
+
+Panda3D takes over chunk meshing as well as upload/draw. Build a custom Minecraft 1.21.1 SectionRenderDispatcher/meshing-worker path that emits compact Panda3D mesh data directly into compact GPU vertex arenas. Use MDI where available, with a correct 4.2 fallback. Minecraft retains world/chunk and model semantics; Panda3D owns meshing scheduling/output, upload, arena lifetime, and submission. Worker threads are CPU-only; GL operations stay on the render thread. Reject stale task results and fence-protect arena reuse. Audit the complete dispatcher/task/upload/lifecycle path before choosing Mixins.
