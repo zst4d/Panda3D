@@ -14,6 +14,8 @@ Before making changes, read:
 - Panda3D is a custom renderer built from scratch. Do not add the upstream Panda3D engine as a dependency.
 - Target Minecraft Java 1.21.1 on Fabric unless the project owner changes the target.
 - Implement Panda3D in Java 21 initially. Do not add a project-owned JNI bridge or C/C++/Rust renderer core without explicit owner approval and measured justification.
+- Use the pinned build toolchain: Temurin JDK 21, Fabric Loom 1.17.21 with net.fabricmc.fabric-loom-remap, Gradle Wrapper 9.9.3, Fabric Loader 0.20.1, Fabric API 0.116.18+1.21.1, and Yarn 1.21.1+build.3. Do not float or auto-update these pins.
+- Keep one Gradle project with Groovy DSL initially. Reuse Minecraft/Fabric LWJGL/GLFW/OpenGL/JOML/logging/Mixin libraries; do not duplicate native or runtime dependencies. Keep any testing libraries test-only.
 - Reuse Minecraft's bundled LWJGL/GLFW/OpenGL/JOML and Fabric/Mixin dependencies. Keep production dependencies minimal and pinned; keep test-only libraries out of the distributable JAR.
 - Pin Fabric API `0.116.18+1.21.1` for development and compatibility testing. Do not float or auto-update it; later upgrades require explicit review and a compatibility test pass.
 - Replace rendering and presentation, not gameplay or simulation.
