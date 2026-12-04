@@ -20,7 +20,9 @@ Panda3D is a custom OpenGL renderer being written from scratch as a Fabric mod f
 - Minecraft Java 1.21.1.
 - Entire initial Panda3D implementation is Java 21, including renderer core, OPE, integration, resources, diagnostics, and tests; shaders are GLSL.
 - No project-owned JNI bridge or C/C++/Rust renderer core initially. Use the Minecraft/Fabric JVM and bundled LWJGL bindings; reconsider native code only if profiling demonstrates a specific need.
-- Intended build direction: Gradle + Fabric Loom + committed Gradle Wrapper, one Gradle project initially, minimal pinned dependencies. Exact tool/plugin versions and runtime/test allowlist remain to be verified.
+- Build toolchain: Temurin JDK 21, Fabric Loom 1.17.21 with plugin ID net.fabricmc.fabric-loom-remap, Gradle Wrapper 9.9.3 binary distribution, Fabric Loader 0.20.1 development baseline, Yarn 1.21.1+build.3. First CI must verify the Loom 1.17.21 + Gradle 9.9.3 pair before the build foundation is considered operational.
+- Build layout: one Gradle project, Groovy DSL, pins in gradle.properties/build.gradle; no version catalog/buildSrc/composite build initially.
+- Dependency policy: reuse Minecraft/Fabric LWJGL, GLFW, OpenGL, JOML, logging and Mixin; no duplicate native/runtime frameworks. Add JUnit Jupiter only in test scope when concrete tests need it. Use binary-only Gradle distribution with SHA-256 validation; CI publishes only remapped mod JAR.
 - Fabric mod platform.
 - Pin Fabric API `0.116.18+1.21.1` as the development and compatibility-test baseline (latest stable for Minecraft 1.21.1 as of 2026-12-04).
 - Do not auto-update Fabric API. Adopt later releases only through an explicit review, rebuild, and compatibility test pass. The runtime minimum in fabric.mod.json is a separate decision from the exact development pin.
@@ -101,10 +103,9 @@ The 1.21.1 mapping layout means the replacement boundary crosses several package
 Confirmed: OpenGL tiers, supported operating systems, clustered Forward+, Window lifecycle/context hook, high-level world/GUI interception strategy, OPE with bounded third-party extension points, mandatory Fabric Renderer API v1, and the tiered Fabric/legacy/direct-GL compatibility policy.
 
 Remaining questions:
-1. Which exact Gradle, Fabric Loom, Loader, and JDK toolchain versions should be pinned, and which runtime/test dependencies are allowed? See O-007.
-2. Should chunk CPU mesh generation remain vanilla initially, with Panda3D replacing upload/draw first?
-3. Which dynamic-light workloads justify the first clustered-light implementation?
-4. Which representative mod versions form the initial compatibility test pack against the pinned Fabric API, and what exact font integration path passes the compatibility fixtures? See O-011.
+1. Should chunk CPU mesh generation remain vanilla initially, with Panda3D replacing upload/draw first?
+2. Which dynamic-light workloads justify the first clustered-light implementation?
+3. Which representative mod versions form the initial compatibility test pack against the pinned Fabric API, and what exact font integration path passes the compatibility fixtures? See O-011.
 
 The first coding milestone should not start until the remaining Phase 0 decisions and test hardware are clear.
 
