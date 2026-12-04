@@ -684,3 +684,28 @@ Invariants:
 - Job scheduling, priority, and cancellation must not compromise deterministic publication rules or the OPE's render-thread ownership.
 
 This model applies to chunk meshing and any future asynchronous world-derived CPU tasks. It complements D-027 lifecycle ownership and D-029 fence-guarded GPU retirement: generation validation prevents obsolete work from becoming live, while GPU fences protect resources already submitted to the GPU.
+
+
+## Bounded priority meshing scheduler — D-031
+
+Panda3D uses a bounded pool of long-lived meshing workers. The scheduler owns a bounded pending-job queue and dispatches work according to relevance and urgency. It never creates a thread per section or per job.
+
+Priority policy:
+- Highest priority: visible sections near the camera, including urgent rebuilds that affect currently visible geometry.
+- High priority: nearby sections likely to enter the view soon, and visible sections requiring refresh.
+- Normal priority: other nearby or loaded sections with useful near-term relevance.
+- Low priority: distant or currently irrelevant sections.
+
+Priority is based on current camera/world relevance and job urgency, not a permanent ordering. Re-evaluate queued priorities when useful camera/visibility information changes; avoid expensive full-queue recomputation every frame. Apply priority aging or an equivalent fairness policy so low-priority work eventually progresses when the system remains loaded. Cancellation and generation/revision validation from D-030 take precedence over priority: obsolete jobs must not consume worker time or be published.
+
+Queue and worker constraints:
+- Worker count is bounded and configurable, with a conservative default. Derive sensible defaults from available processors only after accounting for the render thread and other Minecraft workload; do not assume every logical CPU should become a meshing worker.
+- Pending queue capacity is bounded. Define backpressure behavior rather than allowing unbounded memory growth under rapid movement or rebuild bursts.
+- Coalesce superseded pending jobs for the same section so only the newest valid revision remains queued where possible. Cancel/remove obsolete queued jobs promptly.
+- When capacity is reached, preserve higher-value work and reject, defer, or replace lower-priority work according to an explicit policy; never silently drop a required current visible rebuild without ensuring it can be rescheduled.
+- Workers are long-lived and consume CPU-only tasks. They never issue GL calls or upload GPU resources.
+- Keep scheduling overhead low: use an appropriate priority queue/bucketed queue and avoid per-frame sorting of all pending jobs.
+- Expose metrics for active workers, queue depth/capacity, jobs by priority, cancellations, coalescing, queue wait time, execution time, and starvation/aging behavior.
+- Keep the worker pool configurable for testing and constrained systems. Benchmark worker counts and priority policies against CPU contention, frame-time percentiles, chunk update latency, and memory pressure.
+
+The scheduler integrates with D-030 generation/revision validation and D-029 deferred GPU retirement. It does not change the rule that all GPU uploads and GL operations occur on the context-owning render thread.
