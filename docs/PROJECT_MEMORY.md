@@ -157,3 +157,8 @@ Use a fence-guarded deferred GPU resource retirement queue. Retired allocations 
 ## Confirmed meshing worker decision (D-030)
 
 Use generation-tagged chunk meshing jobs with cooperative cancellation and stale-result rejection. Each job/result carries a world-generation ID and per-section rebuild revision. Invalidate generations on world unload/replacement; cancel queued obsolete jobs and cooperatively check running jobs at safe boundaries. Validate results before upload-queue insertion and again on the render thread before upload/publication. Stale results release CPU data and never allocate GPU resources. Workers are CPU-only; GPU uploads stay on the context-owning render thread. Cancellation is best-effort; validation is the correctness guarantee. Shutdown invalidates work, cancels queued jobs, quiesces workers, and drains render-thread cleanup before context teardown.
+
+
+## Confirmed meshing scheduler decision (D-031)
+
+Use a bounded pool of long-lived CPU-only meshing workers with a bounded priority queue. Never create threads per section/job. Prioritize visible near-camera sections and urgent visible rebuilds, then nearby likely-visible work, then distant work. Add priority aging/fairness so low-priority jobs eventually progress. Apply queue backpressure and coalesce superseded pending jobs per section where possible. Remove stale world generations/section revisions using D-030. Queue saturation must not permanently lose required visible rebuilds. Worker count is configurable and bounded with a conservative default accounting for render-thread/game CPU load. Workers never upload or issue GL calls; GPU uploads remain on the render thread.
